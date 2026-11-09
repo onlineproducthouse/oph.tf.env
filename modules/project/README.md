@@ -1,8 +1,5 @@
-# OPH Environment Terraform Modules - Project
+# OPH Environment Terraform Modules
 
-This module handles the provisioning of project resources ran on the application platform.
+This is required by Terraform for creating modules.
 
-Types of projects that may be created are:
-- API - container API applications. [Read more here.](./api/README.md)
-- Batch - container batch processing applications. [Read more here.](./batch/README.md)
-- WWW - S3 static website applications. [Read more here.](./web/README.md)
+Read more here: [Standard Module Structure](https://developer.hashicorp.com/terraform/language/modules/develop/structure)
