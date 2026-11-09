@@ -1,29 +1,43 @@
 # OPH Environment Terraform Modules
+
 This module provisions resources for running container applications and static websites on AWS, for a given environment e.g. "prod".
 
-## Installation
-After you setup the configuration, see usage below, run `terraform init` to install module as a dependency.
+The resources provisioned in this module are split into three submodules, namely:
+
+1. Network - resources provisioned in respect of networking. [Click here to read more](./modules/network/README.md)
+2. Platform - resources provisioned in respect of the platform running on a given network. [Click here to read more](./modules/platform/README.md)
+3. Project
+
+- Container - container application resources. [Click here to read more](./modules/project/container/README.md)
+- Website - AWS S3 hosted wesbite resources. [Click here to read more](./modules/project/website/README.md)
 
 ## Usage
-See [example/main.tf](./example/main.tf) for an example configuration.
 
-## How it works
-This module is made of three layers, that is:
-1. Network - base layer of networking infrastructure for the typical container applications. [Read more here.](./modules/network/README.md)
-2. Platform - a layer provisioned on an existing network. this layer aims to provide services that are required by projects to execute their operations. [Read more here.](./modules/platform/README.md)
-3. Project - this layer provisions project specific infrastructure on an existing platform. only "runtime" infrastructure is provisioned on this layer. [Read more here.](./modules/project/README.md)
+After you setup the configuration, see usage below, run `terraform init` to install module as a dependency. Then after you can run `terraform apply` to implement the changes.
 
-### What is a switchboard?
+For examples on how to use this module, please refer to the below examples. The order of the example incrementally uses the features of this module.
 
-A switchboard is a set of variables in each module, prefixed with `sb_`, that determine the resources that must be provisioned. Each module's switchboard will be unique to its resources and managed indepedently, so the user is expected to ensure they supply the correct `sb_` variables for a given module.
-
-A switchboard enables the provisioning of resources based on what is required while continuing to only run the `terraform apply` command for as long the resources are required. However, the switchboard will instead dictate which resources to provision or destroy.
+- Network
+  - [Bring your own VPC](./examples/network/bring_your_own_vpc/main.tf)
+  - [Public and Private Subnet using ALB](./examples/network/pub_and_pvt_subnets_alb/main.tf)
+  - [Public Subnet using APIGW](./examples/network/pub_subnet_apigw/main.tf)
+- Platform
+  - [ALB Compute](./examples/platform/alb_compute/main.tf)
+  - [APIGW Compute](./examples/platform/apigw_compute/main.tf)
+  - [Compute without service discovery](./examples/platform/compute_no_svc_disc/main.tf)
+  - [Storage](./examples/platform/storage/main.tf)
+- Project
+  - [ALB Container](./examples/project/alb_container/main.tf)
+  - [APIGW Container](./examples/project/apigw_container/main.tf)
+  - [Batch Container](./examples/project/batch_container/main.tf)
+  - [Wesite](./examples/project/website/main.tf)
 
 ## Contributing
-Pull requests are welcome. For major changes, please open an issue first
-to discuss what you would like to change.
 
-Please make sure to update tests as appropriate.
+Pull requests are welcome. Please open an issue first to discuss what you would like to change.
+
+Please make sure to update examples as appropriate.
 
 ## License
+
 [MIT](https://choosealicense.com/licenses/mit/)
