@@ -1,43 +1,31 @@
-variable "name" {
-  description = "The name of the network"
+variable "vpc_id" {
+  default     = ""
+  description = "The VPC where the network will be provisioned. Leave empty if you want a VPC created"
+  nullable    = false
   type        = string
-  nullable    = false
-}
-
-variable "availability_zone" {
-  description = "See: https://aws.amazon.com/about-aws/global-infrastructure/regions_az/"
-  type        = list(string)
-  nullable    = false
 }
 
 variable "vpc_cidr_block" {
-  description = "See: https://docs.aws.amazon.com/vpc/latest/userguide/vpc-cidr-blocks.html"
+  default     = ""
+  description = "If you want a VPC created, this is the CIDR block to set for the VPC"
+  nullable    = false
   type        = string
-  nullable    = false
 }
 
-variable "subnet_cidr_block_private" {
-  description = "See: https://docs.aws.amazon.com/vpc/latest/userguide/subnet-sizing.html"
-  type        = list(string)
-  nullable    = false
-}
+variable "subnets" {
+  default     = null
+  description = "Arguments for the subnets module"
+  nullable    = true
 
-variable "subnet_cidr_block_public" {
-  description = "See: https://docs.aws.amazon.com/vpc/latest/userguide/subnet-sizing.html"
-  type        = list(string)
-  nullable    = false
-}
+  type = object({
+    enable            = optional(bool, false)
+    availability_zone = list(string)
 
-variable "alb_domain_name_alias" {
-  description = "Alias DNS record for ALB"
-  type        = string
-  nullable    = false
-}
-
-variable "alb_domain_name_alias_zone_id" {
-  description = "Alias DNS record hosted zone id for ALB"
-  type        = string
-  nullable    = false
+    items = list(object({
+      is_private  = optional(bool, false)
+      cidr_blocks = list(string)
+    }))
+  })
 }
 
 variable "alb_sg_rule" {
