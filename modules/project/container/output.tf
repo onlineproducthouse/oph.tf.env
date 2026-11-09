@@ -1,9 +1,9 @@
-output "port" {
-  value = var.port
-}
-
 output "service_name" {
   value = length(aws_ecs_service.service) > 0 ? aws_ecs_service.service[0].name : ""
+}
+
+output "port" {
+  value = local.is_web ? var.port : 8000
 }
 
 output "task_family" {
@@ -11,9 +11,9 @@ output "task_family" {
 }
 
 output "cpu" {
-  value = var.task_cpu
+  value = var.cpu
 }
 
 output "memory" {
-  value = var.task_memory
+  value = var.memory
 }
