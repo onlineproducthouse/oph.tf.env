@@ -1,5 +1,4 @@
 #region Host
-
 resource "aws_s3_bucket" "host" {
   bucket = var.domain_name
 }
@@ -31,21 +30,21 @@ resource "aws_s3_bucket_ownership_controls" "host" {
 resource "aws_s3_bucket_public_access_block" "host" {
   bucket = aws_s3_bucket.host.id
 
-  block_public_acls       = false
-  block_public_policy     = false
-  ignore_public_acls      = false
-  restrict_public_buckets = false
+  block_public_acls       = true
+  block_public_policy     = true
+  ignore_public_acls      = true
+  restrict_public_buckets = true
 }
 
-resource "aws_s3_bucket_acl" "host" {
-  depends_on = [
-    aws_s3_bucket_ownership_controls.host,
-    aws_s3_bucket_public_access_block.host,
-  ]
+# resource "aws_s3_bucket_acl" "host" {
+#   depends_on = [
+#     aws_s3_bucket_ownership_controls.host,
+#     aws_s3_bucket_public_access_block.host,
+#   ]
 
-  bucket = aws_s3_bucket.host.id
-  acl    = "public-read"
-}
+#   bucket = aws_s3_bucket.host.id
+#   acl    = "public-read"
+# }
 
 resource "aws_s3_bucket_website_configuration" "host" {
   bucket = aws_s3_bucket.host.id
@@ -60,25 +59,38 @@ resource "aws_s3_bucket_website_configuration" "host" {
 }
 
 resource "aws_s3_bucket_policy" "host" {
-  bucket = aws_s3_bucket.host.id
+  bucket     = aws_s3_bucket.host.id
+  depends_on = [aws_s3_bucket_public_access_block.host]
 
   policy = jsonencode({
     "Version" : "2012-10-17",
-    "Id" : "MYBUCKETPOLICY",
     "Statement" : [
       {
+        "Sid" : "AllowCloudFrontServicePrincipal",
         "Effect" : "Allow",
-        "Principal" : "*",
+        "Principal" : {
+          "Service" : "cloudfront.amazonaws.com"
+        },
         "Action" : "s3:GetObject",
-        "Resource" : "arn:aws:s3:::${aws_s3_bucket.host.id}/*"
+        "Resource" : "arn:aws:s3:::${aws_s3_bucket.host.id}/*",
+        "Condition" : {
+          StringEquals : {
+            "AWS:SourceArn" = aws_cloudfront_distribution.cdn.arn
+          }
+        }
       }
     ]
   })
 }
-
 #endregion
 
 #region CDN
+resource "aws_cloudfront_origin_access_control" "oac" {
+  name                              = aws_s3_bucket.host.id
+  origin_access_control_origin_type = "s3"
+  signing_behavior                  = "always"
+  signing_protocol                  = "sigv4"
+}
 
 resource "aws_cloudfront_distribution" "cdn" {
   origin {
@@ -89,8 +101,9 @@ resource "aws_cloudfront_distribution" "cdn" {
       origin_ssl_protocols   = ["TLSv1", "TLSv1.1", "TLSv1.2"]
     }
 
-    domain_name = aws_s3_bucket_website_configuration.host.website_endpoint
-    origin_id   = var.domain_name
+    domain_name              = aws_s3_bucket_website_configuration.host.website_endpoint
+    origin_id                = var.domain_name
+    origin_access_control_id = aws_cloudfront_origin_access_control.oac.id
   }
 
   enabled             = true
@@ -125,12 +138,13 @@ resource "aws_cloudfront_distribution" "cdn" {
   }
 
   viewer_certificate {
-    acm_certificate_arn = var.acm_certificate_arn
+    acm_certificate_arn = var.acm_cert_arn
     ssl_support_method  = "sni-only"
   }
 
   # web_acl_id = var.waf_web_acl_id
 }
+#endregion
 
 resource "aws_route53_record" "domain_name" {
   zone_id = var.hosted_zone_id
@@ -143,5 +157,3 @@ resource "aws_route53_record" "domain_name" {
     evaluate_target_health = true
   }
 }
-
-#endregion
