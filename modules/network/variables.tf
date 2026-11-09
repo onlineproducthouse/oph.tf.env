@@ -28,26 +28,41 @@ variable "subnets" {
   })
 }
 
-variable "alb_sg_rule" {
-  description = "A list of AWS security group rules to create for the security group created"
-  nullable    = false
+variable "service_discovery" {
+  default     = null
+  description = "Arguments for the service discovery module"
+  nullable    = true
 
-  type = list(object({
-    name        = string
-    type        = string
-    protocol    = string
-    cidr_blocks = list(string)
-    port        = number
-  }))
-}
+  type = object({
+    name   = string
+    enable = optional(bool, false)
+    arch   = optional(string, "")
 
-variable "alb_target_groups" {
-  type = list(object({
-    id                    = string
-    name                  = string
-    domain_name           = string
-    port                  = number
-    acm_certificate_arn   = string
-    alb_health_check_path = string
-  }))
+    albs = optional(list(object({
+      name = string
+    })), [])
+
+    sg_rules = optional(list(object({
+      type        = string
+      protocol    = string
+      cidr_blocks = list(string)
+      port        = number
+    })), [])
+
+    target_groups = optional(list(object({
+      name              = string
+      domain_name       = string
+      zone_id           = string
+      alb_name          = string
+      port              = number
+      health_check_path = string
+      acm_cert_arn      = string
+    })), [])
+
+    domains = optional(list(object({
+      name         = string
+      zone_id      = string
+      acm_cert_arn = string
+    })), [])
+  })
 }

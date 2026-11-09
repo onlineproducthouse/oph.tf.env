@@ -1,0 +1,185 @@
+resource "aws_security_group" "sg" {
+  name   = var.name
+  vpc_id = var.vpc_id
+
+  lifecycle {
+    create_before_destroy = false
+  }
+}
+
+resource "aws_security_group_rule" "rule" {
+  count = length(var.sg_rules)
+
+  security_group_id = aws_security_group.sg.id
+  type              = var.sg_rules[count.index].type
+  protocol          = var.sg_rules[count.index].protocol
+  cidr_blocks       = var.sg_rules[count.index].cidr_blocks
+  from_port         = var.sg_rules[count.index].port
+  to_port           = var.sg_rules[count.index].port
+}
+
+#region ALB
+resource "aws_lb" "alb" {
+  for_each           = local.albs
+  name               = each.key
+  internal           = false
+  load_balancer_type = "application"
+  security_groups    = [aws_security_group.sg.id]
+  subnets            = var.subnet_ids
+}
+
+resource "aws_lb_target_group" "tg" {
+  for_each = {
+    for v in var.target_groups : v.name => {
+      name              = v.name
+      port              = v.port
+      health_check_path = v.health_check_path
+    } if local.create_alb
+  }
+
+  name        = each.key
+  target_type = "instance"
+  vpc_id      = var.vpc_id
+
+  protocol = "HTTP"
+  port     = each.value.port
+
+  health_check {
+    enabled = true
+
+    interval            = 60
+    timeout             = 5
+    matcher             = 200
+    healthy_threshold   = 3
+    unhealthy_threshold = 5
+
+    protocol = "HTTP"
+    port     = each.value.port
+    path     = each.value.health_check_path
+  }
+}
+
+resource "aws_lb_listener" "listener" {
+  for_each = {
+    for v in var.target_groups : v.name => {
+      alb_name     = v.alb_name
+      port         = v.port
+      acm_cert_arn = v.acm_cert_arn
+    } if local.create_alb
+  }
+
+  load_balancer_arn = aws_lb.alb[each.value.alb_name].arn
+
+  protocol = "HTTPS"
+  port     = each.value.port
+
+  ssl_policy      = "ELBSecurityPolicy-2016-08"
+  certificate_arn = each.value.acm_cert_arn
+
+  default_action {
+    type             = "forward"
+    target_group_arn = aws_lb_target_group.tg[each.key].arn
+  }
+}
+#endregion
+
+#region APIGW
+resource "aws_apigatewayv2_api" "apigw" {
+  for_each      = local.domains
+  name          = each.key
+  protocol_type = "HTTP"
+}
+
+resource "aws_apigatewayv2_stage" "apigw" {
+  for_each = local.domains
+  name     = each.key
+  api_id   = aws_apigatewayv2_api.apigw[each.key].id
+}
+
+resource "aws_apigatewayv2_vpc_link" "apigw" {
+  count = local.create_apigw ? 1 : 0
+
+  name               = "${var.name}-apigw-vpc-link"
+  subnet_ids         = var.subnet_ids
+  security_group_ids = [aws_security_group.sg.id]
+}
+
+resource "aws_apigatewayv2_domain_name" "apigw" {
+  for_each    = local.domains
+  domain_name = each.key
+
+  domain_name_configuration {
+    certificate_arn = each.value.acm_cert_arn
+    endpoint_type   = "REGIONAL"
+    security_policy = "TLS_1_2"
+  }
+}
+
+resource "aws_apigatewayv2_api_mapping" "apigw" {
+  for_each    = local.domains
+  api_id      = aws_apigatewayv2_api.apigw[each.key].id
+  stage       = aws_apigatewayv2_stage.apigw[each.key].id
+  domain_name = aws_apigatewayv2_domain_name.apigw[each.key].id
+}
+
+resource "aws_apigatewayv2_route" "apigw" {
+  for_each  = local.domains
+  api_id    = aws_apigatewayv2_api.apigw[each.key].id
+  route_key = "$default"
+}
+
+resource "aws_service_discovery_http_namespace" "svc_disc_http_ns" {
+  for_each = local.domains
+  name     = aws_apigatewayv2_api.apigw[each.key].id
+}
+
+resource "aws_apigatewayv2_integration" "apigw" {
+  for_each = local.domains
+  api_id   = aws_apigatewayv2_api.apigw[each.key].id
+
+  integration_type   = "HTTP_PROXY"
+  integration_uri    = aws_service_discovery_http_namespace.svc_disc_http_ns[each.key].arn
+  integration_method = "ANY"
+
+  connection_type = "VPC_LINK"
+  connection_id   = aws_apigatewayv2_vpc_link.apigw[0].id
+}
+#endregion
+
+resource "aws_route53_record" "alias" {
+  for_each = { for _, v in concat(tolist(local.alb_dns_domains), tolist(local.apigw_dns_domains)) : v.root_domain => v }
+
+  name    = each.value.root_domain
+  zone_id = each.value.root_domain_zone_id
+  type    = "A"
+
+  alias {
+    name                   = each.value.target_domain
+    zone_id                = each.value.target_domain_zone_id
+    evaluate_target_health = var.arch == "alb"
+  }
+}
+
+locals {
+  create_alb = var.arch == "alb" && var.enable
+  albs       = { for _, v in var.albs : v.name => _ if local.create_alb }
+
+  create_apigw = var.arch == "apigw" && var.enable
+  domains      = { for _, v in var.domains : v.name => { acm_cert_arn = v.acm_cert_arn } if local.create_apigw }
+}
+
+locals {
+  alb_dns_domains = flatten(values({ for _, v in var.target_groups : v.name => {
+    root_domain           = v.domain_name
+    root_domain_zone_id   = v.zone_id
+    target_domain         = aws_lb.alb[v.alb_name].dns_name
+    target_domain_zone_id = aws_lb.alb[v.alb_name].zone_id
+  } if local.create_alb }))
+
+  apigw_dns_domains = flatten(values({ for _, v in var.domains : v.name => {
+    root_domain           = v.name
+    root_domain_zone_id   = v.zone_id
+    target_domain         = aws_apigatewayv2_domain_name.apigw[v.name].domain_name_configuration[0].target_domain_name
+    target_domain_zone_id = aws_apigatewayv2_domain_name.apigw[v.name].domain_name_configuration[0].hosted_zone_id
+  } if local.create_apigw }))
+}

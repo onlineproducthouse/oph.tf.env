@@ -18,4 +18,18 @@ module "subnets" {
   subnets           = var.subnets.items
 }
 
+module "svc_disc" {
+  source     = "./svc_disc"
+  count      = var.service_discovery != null && var.service_discovery.arch != "" ? 1 : 0
+  depends_on = [module.subnets]
+
+  vpc_id        = local.vpc_id
+  subnet_ids    = module.subnets[0].subnets.public.ids
+  name          = var.service_discovery.name
+  enable        = var.service_discovery.enable
+  arch          = var.service_discovery.arch
+  sg_rules      = var.service_discovery.sg_rules
+  albs          = var.service_discovery.albs
+  target_groups = var.service_discovery.target_groups
+  domains       = var.service_discovery.domains
 }
