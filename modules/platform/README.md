@@ -1,30 +1,10 @@
-# OPH Environment Terraform Modules - Application Platform
+# OPH Environment Terraform Modules - Platform
 
-![diagram](../../assets/oph.tf.env.platform.png)
+This module provisions resources for compute and supporting services within a platform.
 
-## Dependencies
+The resources in this module are provisioned through submodules:
 
-This module assumes the [network](../network/README.md) module is provisioned.
-
-## Resources provisioned
-
-The resources provisioned by this module are as follows:
-- AWS CloudWatch Log Group
-- AWS IAM Policy for AWS EC2 Launch Template
-- AWS IAM Role for ECS
-- AWS IAM Instance Profile for EC2 instance
-- AWS S3 bucket for application storage needs
-- AWS ECS Cluster
-- AWS Security Group
-- AWS EC2 Launch Template
-- AWS Auto Scaling Group for AWS ECS Cluster
-
-## Switchboard
-
-Switchboard variables for the platform module are as follows:
-
-- sb_compute - Type: `bool`
-  Provisions compute resources for use in ECS.
-
-- sb_storage - Type: `bool`
-  Provisions an AWS S3 bucket for use by container applications.
+- [cluster](./cluster/README.md)
+- [content](./content/README.md)
+- [logging](./logging/README.md)
+- [roles](./roles/README.md) (only provisioned if cluster resources are defined, the user has no control beyond that)

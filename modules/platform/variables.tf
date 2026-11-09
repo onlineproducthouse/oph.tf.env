@@ -1,91 +1,59 @@
 variable "name" {
-  description = "A name given to the platform"
+  description = "A name for the platform"
   type        = string
   nullable    = false
 }
 
-variable "subnet_id" {
-  description = "A list of subnet IDs where the platform is provisioned"
-  type        = list(string)
-  nullable    = false
+variable "content" {
+  default     = null
+  description = "Arguments for the content module"
+  nullable    = true
+
+  type = object({
+    cors_rules = optional(list(object({
+      id              = string
+      allowed_headers = list(string)
+      allowed_methods = list(string)
+      allowed_origins = list(string)
+      expose_headers  = list(string)
+      max_age_seconds = number
+    })), null)
+  })
 }
 
-variable "fs_cors_config_rule" {
-  description = "CORS rules for File Service AWS S3 Bucket"
-  nullable    = false
+variable "cw_logs" {
+  default     = null
+  description = "Cloud watch logging configuration"
+  nullable    = true
+
+  type = object({
+    name              = string
+    retention_in_days = optional(number, 1)
+  })
+}
+
+variable "cluster" {
+  default     = []
+  description = "Arguments for the cluster module"
+  nullable    = true
 
   type = list(object({
-    id              = string
-    allowed_headers = list(string)
-    allowed_methods = list(string)
-    allowed_origins = list(string)
-    expose_headers  = list(string)
-    max_age_seconds = number
+    name               = string
+    svc_disc_arch      = optional(string, "")
+    security_group_ids = optional(list(string), [])
+    alb_target_groups  = optional(list(string), [])
+
+    instances = object({
+      enable        = bool
+      image_id      = string
+      instance_type = string
+    })
+
+    asg = object({
+      subnet_ids = optional(list(string), [])
+      min        = optional(number, 1)
+      max        = optional(number, 1)
+      desired    = optional(number, 1)
+    })
   }))
-}
-
-variable "ec2_image_id" {
-  description = "AWS EC2 Image ID for Cluster instances"
-  type        = string
-  nullable    = false
-}
-
-variable "ec2_instance_type" {
-  description = "AWS EC2 instance type"
-  type        = string
-  nullable    = false
-}
-
-variable "asg_min" {
-  description = "AWS Auto Scaling Group minimum number of instances"
-  type        = number
-  default     = 0
-  nullable    = false
-}
-
-variable "asg_max" {
-  description = "AWS Auto Scaling Group maximum number of instances"
-  type        = number
-  default     = 0
-  nullable    = false
-}
-
-variable "asg_desired" {
-  description = "AWS Auto Scaling Group desired number of instances"
-  type        = number
-  default     = 0
-  nullable    = false
-}
-
-variable "log_group_name" {
-  description = "AWS CloudWatch log group name"
-  type        = string
-  default     = ""
-  nullable    = false
-}
-
-variable "log_stream_prefix" {
-  description = "AWS CloudWatch log stream prefix"
-  type        = string
-  default     = ""
-  nullable    = false
-}
-
-variable "log_retention_days" {
-  description = "Number of days AWS CloudWatch Logs may be kept for"
-  type        = number
-  default     = 3
-  nullable    = false
-}
-
-variable "alb_target_groups" {
-  description = "AWS ALB target group ARNs"
-  type        = list(string)
-  default     = []
-}
-
-variable "alb_security_group_id" {
-  description = "AWS ALB security group ID"
-  type        = string
-  nullable    = false
 }
