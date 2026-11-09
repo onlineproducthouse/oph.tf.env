@@ -1,139 +1,153 @@
-variable "config" {
-  description = "List of configuration variables to add to AWS SSM Parameter Store"
-
-  default = {
-    variables = []
-  }
-
-  type = object({
-    variables = list(object({
-      path  = string
-      key   = string
-      value = string
-    }))
-  })
+variable "region" {
+  type = string
 }
 
-variable "network" {
-  description = ""
+variable "networks" {
   default     = []
+  description = "Arguments for the network module"
   nullable    = false
 
   type = list(object({
-    name              = string
-    availability_zone = list(string)
+    name           = string
+    vpc_id         = optional(string, "")
+    vpc_cidr_block = optional(string, "")
 
-    vpc_cidr_block            = string
-    subnet_cidr_block_private = list(string)
-    subnet_cidr_block_public  = list(string)
+    subnets = optional(object({
+      enable            = optional(bool, false)
+      availability_zone = list(string)
 
-    alb_domain_name_alias         = string
-    alb_domain_name_alias_zone_id = string
+      items = list(object({
+        is_private  = optional(bool, false)
+        cidr_blocks = list(string)
+      }))
+    }), null)
 
-    alb_sg_rule = list(object({
-      name        = string
-      type        = string
-      protocol    = string
-      cidr_blocks = list(string)
-      port        = number
-    }))
+    service_discovery = optional(object({
+      name   = string
+      enable = optional(bool, false)
+      arch   = optional(string, "")
 
-    alb_target_groups = list(object({
-      id                    = string
-      name                  = string
-      domain_name           = string
-      port                  = number
-      acm_certificate_arn   = string
-      alb_health_check_path = string
-    }))
+      albs = optional(list(object({
+        name = string
+      })), [])
 
-    sb_eip         = bool
-    sb_nat_gateway = bool
-    sb_alb         = bool
+      sg_rules = optional(list(object({
+        name        = string
+        type        = string
+        protocol    = string
+        cidr_blocks = list(string)
+        port        = number
+      })), [])
+
+      target_groups = optional(list(object({
+        name              = string
+        domain_name       = string
+        zone_id           = string
+        alb_name          = string
+        port              = number
+        health_check_path = string
+        acm_cert_arn      = string
+      })), [])
+
+      domains = optional(list(object({
+        name         = string
+        zone_id      = string
+        acm_cert_arn = string
+      })), [])
+    }), null)
   }))
 }
 
-variable "platform" {
-  description = ""
+variable "platforms" {
   default     = []
+  description = "Arguments for the platform module"
   nullable    = false
 
   type = list(object({
-    name         = string
-    network_name = string
+    name = string
 
-    fs_cors_origins = list(string)
+    cw_logs = optional(object({
+      name              = string
+      retention_in_days = optional(number, 1)
+    }), null)
 
-    ec2_image_id      = string
-    ec2_instance_type = string
+    content = optional(object({
+      cors_rules = list(object({
+        id              = string
+        allowed_headers = list(string)
+        allowed_methods = list(string)
+        allowed_origins = list(string)
+        expose_headers  = list(string)
+        max_age_seconds = number
+      }))
+    }), null)
 
-    asg_min     = number
-    asg_max     = number
-    asg_desired = number
+    cluster = optional(list(object({
+      name     = string
+      network  = string
+      svc_disc = optional(string, null)
 
-    log_group_name     = string
-    log_stream_prefix  = string
-    log_retention_days = number
+      instances = object({
+        enable        = bool
+        image_id      = string
+        instance_type = string
+      })
 
-    sb_compute = bool
-    sb_storage = bool
+      asg = optional(object({
+        subnet_type = string
+        min         = optional(number, 1)
+        max         = optional(number, 1)
+        desired     = optional(number, 1)
+        }), {
+        subnet_type = "public"
+        min         = 1
+        max         = 1
+        desired     = 1
+      })
+    })), [])
   }))
 }
 
-variable "project" {
-  description = ""
+variable "websites" {
+  default     = []
+  description = "Arguments for the web module"
   nullable    = false
 
-  default = {
-    api   = []
-    batch = []
-    web   = []
-  }
+  type = list(object({
+    name           = string
+    domain_name    = string
+    hosted_zone_id = string
+    acm_cert_arn   = string
+    index_page     = optional(string, "index.html")
+    error_page     = optional(string, "error.html")
+  }))
+}
 
-  type = object({
-    api = list(object({
-      network_name  = string
-      platform_name = string
+variable "containers" {
+  default     = []
+  description = "Arguments for the container module"
+  nullable    = false
 
-      name   = string
-      region = string
+  type = list(object({
+    network               = string
+    platform              = string
+    cluster               = string
+    svc_disc_name         = optional(string, "")
+    alb_target_group_name = optional(string, "")
+    domain_name           = optional(string, "")
 
-      port                = number
-      domain_name         = string
-      alb_target_group_id = string
+    name = string
 
-      task_cpu    = number
-      task_memory = number
-      task_image  = string
+    cw_logs_stream_prefix = string
 
-      ecs_svc_desired_tasks_count = number
-      ecs_svc_min_health_perc     = number
-      ecs_svc_max_health_perc     = number
-    }))
+    proc_type = optional(string, "batch")
+    image     = string
+    cpu       = number
+    memory    = number
+    port      = optional(number, 0)
 
-    batch = list(object({
-      network_name  = string
-      platform_name = string
-
-      name   = string
-      region = string
-
-      task_cpu    = number
-      task_memory = number
-      task_image  = string
-
-      ecs_svc_desired_tasks_count = number
-      ecs_svc_min_health_perc     = number
-      ecs_svc_max_health_perc     = number
-    }))
-
-    web = list(object({
-      name                = string
-      hosted_zone_id      = string
-      acm_certificate_arn = string
-      domain_name         = string
-      index_page          = string
-      error_page          = string
-    }))
-  })
+    ecs_svc_desired_tasks_count = optional(number, 1)
+    ecs_svc_min_health_perc     = optional(number, 100)
+    ecs_svc_max_health_perc     = optional(number, 200)
+  }))
 }

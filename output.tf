@@ -1,11 +1,15 @@
-output "network" {
-  value = module.network
+output "networks" {
+  value = module.networks
 }
 
-output "platform" {
-  value = module.platform
+output "platforms" {
+  value = module.platforms
 }
 
-output "project" {
-  value = module.project
+output "websites" {
+  value = module.websites
+}
+
+output "containers" {
+  value = module.containers
 }
