@@ -151,3 +151,20 @@ variable "containers" {
     ecs_svc_max_health_perc     = optional(number, 200)
   }))
 }
+
+variable "config" {
+  description = "List of configuration variables to add to AWS SSM Parameter Store"
+  nullable    = true
+
+  default = {
+    variables = []
+  }
+
+  type = object({
+    variables = list(object({
+      path  = string
+      key   = string
+      value = string
+    }))
+  })
+}
