@@ -57,7 +57,7 @@ module "env" {
         name = "example"
       }
 
-      compute = [
+      cluster = [
         {
           name     = "example"
           network  = "example"
@@ -67,10 +67,10 @@ module "env" {
             subnet_type = "private"
           }
 
-          instances = {
-            enable        = true
-            image_id      = "ami-00b56dffbc984f2c1"
-            instance_type = "t4g.micro"
+          instance = {
+            enable   = true
+            image_id = "ami-00b56dffbc984f2c1"
+            type     = "t4g.micro"
           }
         }
       ]

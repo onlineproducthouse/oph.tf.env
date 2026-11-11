@@ -43,10 +43,10 @@ variable "cluster" {
     security_group_ids = optional(list(string), [])
     alb_target_groups  = optional(list(string), [])
 
-    instances = object({
-      enable        = bool
-      image_id      = string
-      instance_type = string
+    instance = object({
+      enable   = bool
+      image_id = string
+      type     = string
     })
 
     asg = object({

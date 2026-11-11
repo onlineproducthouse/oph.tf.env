@@ -29,7 +29,7 @@ module "cluster" {
   iam_instance_profile_arn = module.roles[0].roles.instance.profile_arn
   svc_disc_arch            = each.value.svc_disc_arch
   security_group_ids       = each.value.security_group_ids
-  compute                  = each.value.instances
+  instance                 = each.value.instance
   asg                      = each.value.asg
   alb_target_groups        = each.value.alb_target_groups
 }

@@ -7,11 +7,11 @@ resource "aws_ecs_cluster" "cluster" {
 }
 
 resource "aws_launch_template" "lt" {
-  count       = var.compute.enable ? 1 : 0
+  count       = var.instance.enable ? 1 : 0
   name_prefix = var.name
 
-  image_id               = var.compute.image_id
-  instance_type          = var.compute.instance_type
+  image_id               = var.instance.image_id
+  instance_type          = var.instance.type
   vpc_security_group_ids = var.security_group_ids
 
   iam_instance_profile {

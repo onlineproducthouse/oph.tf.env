@@ -52,10 +52,10 @@ module "env" {
           network  = "example"
           svc_disc = "api.example.com"
 
-          instances = {
-            enable        = true
-            image_id      = "ami-00b56dffbc984f2c1"
-            instance_type = "t4g.micro"
+          instance = {
+            enable   = true
+            image_id = "ami-00b56dffbc984f2c1"
+            type     = "t4g.micro"
           }
         }
       ]

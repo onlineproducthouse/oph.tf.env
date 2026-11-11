@@ -23,14 +23,14 @@ variable "security_group_ids" {
   type        = list(string)
 }
 
-variable "compute" {
+variable "instance" {
   description = "Provisions a launch template for EC2 instances"
   nullable    = false
 
   type = object({
-    enable        = optional(bool, false)
-    image_id      = string
-    instance_type = string
+    enable   = optional(bool, false)
+    image_id = string
+    type     = string
   })
 }
 

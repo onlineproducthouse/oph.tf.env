@@ -36,10 +36,10 @@ module "env" {
           name    = "example"
           network = "example"
 
-          instances = {
-            enable        = true
-            image_id      = "ami-00b56dffbc984f2c1"
-            instance_type = "t4g.micro"
+          instance = {
+            enable   = true
+            image_id = "ami-00b56dffbc984f2c1"
+            type     = "t4g.micro"
           }
         }
       ]

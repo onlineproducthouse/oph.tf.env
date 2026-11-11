@@ -87,10 +87,10 @@ variable "platforms" {
       network  = string
       svc_disc = optional(string, null)
 
-      instances = object({
-        enable        = bool
-        image_id      = string
-        instance_type = string
+      instance = object({
+        enable   = bool
+        image_id = string
+        type     = string
       })
 
       asg = optional(object({

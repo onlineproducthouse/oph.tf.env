@@ -33,19 +33,19 @@ module "platforms" {
   content = each.value.content
   cw_logs = each.value.cw_logs
 
-  cluster = [for comp in each.value.cluster : {
-    name      = comp.name
-    instances = comp.instances
+  cluster = [for item in each.value.cluster : {
+    name     = item.name
+    instance = item.instance
 
-    svc_disc_arch      = module.networks[comp.network].svc_disc == null ? "" : module.networks[comp.network].svc_disc.arch
-    security_group_ids = module.networks[comp.network].svc_disc == null ? null : [module.networks[comp.network].svc_disc.security_group_id]
-    alb_target_groups  = module.networks[comp.network].svc_disc == null || module.networks[comp.network].svc_disc.arch != "alb" ? null : [for _, tg in module.networks[comp.network].svc_disc.entry[comp.svc_disc].target_groups : tg.arn if module.networks[comp.network].svc_disc.arch != "alb"]
+    svc_disc_arch      = module.networks[item.network].svc_disc == null ? "" : module.networks[item.network].svc_disc.arch
+    security_group_ids = module.networks[item.network].svc_disc == null ? null : [module.networks[item.network].svc_disc.security_group_id]
+    alb_target_groups  = module.networks[item.network].svc_disc == null || module.networks[item.network].svc_disc.arch != "alb" ? null : [for _, tg in module.networks[item.network].svc_disc.entry[item.svc_disc].target_groups : tg.arn if module.networks[item.network].svc_disc.arch != "alb"]
 
     asg = {
-      subnet_ids = module.networks[comp.network].subnets[comp.asg.subnet_type].ids
-      min        = comp.asg.min
-      max        = comp.asg.max
-      desired    = comp.asg.desired
+      subnet_ids = module.networks[item.network].subnets[item.asg.subnet_type].ids
+      min        = item.asg.min
+      max        = item.asg.max
+      desired    = item.asg.desired
     }
   }]
 }
