@@ -55,7 +55,7 @@ resource "aws_route_table_association" "public" {
 }
 
 resource "aws_route" "private" {
-  count = length(aws_route_table.private)
+  count = var.enable && length(aws_nat_gateway.nat) > 0 ? length(aws_route_table.private) : 0
 
   route_table_id         = element(aws_route_table.private.*.id, count.index)
   nat_gateway_id         = element(aws_nat_gateway.nat.*.id, count.index)
