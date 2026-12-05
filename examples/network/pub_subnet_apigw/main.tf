@@ -32,7 +32,7 @@ module "env" {
         ]
 
         domains = [
-          { name = "api.example.com", zone_id = "HOSTED_ZONE_ID", acm_cert_arn = "arn:aws:acm:us-east-1:123412341234:certificate/certificate-id" },
+          { name = "example", domain_name = "api.example.com", zone_id = "HOSTED_ZONE_ID", acm_cert_arn = "arn:aws:acm:us-east-1:123412341234:certificate/certificate-id" },
         ]
       }
     },

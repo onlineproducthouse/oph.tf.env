@@ -23,7 +23,7 @@ module "env" {
     },
   ]
 
-  platforms = [
+  spaces = [
     {
       name = "example"
 

@@ -23,7 +23,7 @@ module "env" {
     },
   ]
 
-  platforms = [
+  spaces = [
     {
       name = "example"
 
@@ -50,7 +50,7 @@ module "env" {
     {
       name     = "example"
       network  = "example"
-      platform = "example"
+      space = "example"
       cluster  = "example"
 
       image                 = "DOCKER_IMAGE"

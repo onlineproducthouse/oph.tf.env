@@ -32,13 +32,13 @@ module "env" {
         ]
 
         domains = [
-          { name = "api.example.com", zone_id = "HOSTED_ZONE_ID", acm_cert_arn = "arn:aws:acm:us-east-1:123412341234:certificate/certificate-id" },
+          { name = "example", domain_name = "api.example.com", zone_id = "HOSTED_ZONE_ID", acm_cert_arn = "arn:aws:acm:us-east-1:123412341234:certificate/certificate-id" },
         ]
       }
     },
   ]
 
-  platforms = [
+  spaces = [
     {
       name = "example"
 
@@ -66,9 +66,9 @@ module "env" {
     {
       name          = "example"
       network       = "example"
-      platform      = "example"
+      space         = "example"
       cluster       = "example"
-      svc_disc_name = "api.example.com"
+      svc_disc_name = "example"
       domain_name   = "api.example.com"
 
       proc_type             = "web"

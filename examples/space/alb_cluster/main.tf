@@ -31,7 +31,8 @@ module "env" {
 
         sg_rules = [
           { name = "public", type = "egress", protocol = "-1", cidr_blocks = ["0.0.0.0/0"], port = 0 },
-          { name = "api", type = "ingress", protocol = "tcp", cidr_blocks = ["0.0.0.0/0"], port = 3000 },
+          { name = "exampleapi", type = "ingress", protocol = "tcp", cidr_blocks = ["0.0.0.0/0"], port = 3000 },
+          { name = "anotherapi", type = "ingress", protocol = "tcp", cidr_blocks = ["0.0.0.0/0"], port = 3001 },
         ]
 
         target_groups = [
@@ -44,12 +45,21 @@ module "env" {
             health_check_path = "/ping"
             acm_cert_arn      = "arn:aws:acm:us-east-1:123412341234:certificate/certificate-id"
           },
+          {
+            name              = "anotherapi"
+            domain_name       = "api.example.com"
+            zone_id           = "HOSTED_ZONE_ID"
+            alb_name          = "examplealb"
+            port              = 3001
+            health_check_path = "/ping"
+            acm_cert_arn      = "arn:aws:acm:us-east-1:123412341234:certificate/certificate-id"
+          },
         ]
       }
     },
   ]
 
-  platforms = [
+  spaces = [
     {
       name = "example"
 

@@ -7,7 +7,7 @@ module "env" {
 
   region = "us-east-1"
 
-  platforms = [
+  spaces = [
     {
       name = "example"
 

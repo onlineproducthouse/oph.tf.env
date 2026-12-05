@@ -31,7 +31,8 @@ module "env" {
 
         sg_rules = [
           { name = "public", type = "egress", protocol = "-1", cidr_blocks = ["0.0.0.0/0"], port = 0 },
-          { name = "api", type = "ingress", protocol = "tcp", cidr_blocks = ["0.0.0.0/0"], port = 3000 },
+          { name = "exampleapi", type = "ingress", protocol = "tcp", cidr_blocks = ["0.0.0.0/0"], port = 3000 },
+          { name = "anotherapi", type = "ingress", protocol = "tcp", cidr_blocks = ["0.0.0.0/0"], port = 3001 },
         ]
 
         target_groups = [
@@ -44,12 +45,21 @@ module "env" {
             health_check_path = "/ping"
             acm_cert_arn      = "arn:aws:acm:us-east-1:123412341234:certificate/certificate-id"
           },
+          {
+            name              = "anotherapi"
+            domain_name       = "api.example.com"
+            zone_id           = "HOSTED_ZONE_ID"
+            alb_name          = "examplealb"
+            port              = 3001
+            health_check_path = "/ping"
+            acm_cert_arn      = "arn:aws:acm:us-east-1:123412341234:certificate/certificate-id"
+          },
         ]
       }
     },
   ]
 
-  platforms = [
+  spaces = [
     {
       name = "example"
 
@@ -81,7 +91,7 @@ module "env" {
     {
       name                  = "example"
       network               = "example"
-      platform              = "example"
+      space                 = "example"
       cluster               = "example"
       svc_disc_name         = "examplealb"
       alb_target_group_name = "exampleapi"
@@ -90,7 +100,22 @@ module "env" {
       image                 = "DOCKER_IMAGE"
       cpu                   = 100
       memory                = 100
-      port                  = 10000
+      port                  = 3000
+      cw_logs_stream_prefix = "CW_LOG_STREAM_PREFIX"
+    },
+    {
+      name                  = "another"
+      network               = "example"
+      space                 = "example"
+      cluster               = "example"
+      svc_disc_name         = "examplealb"
+      alb_target_group_name = "anotherapi"
+
+      proc_type             = "web"
+      image                 = "DOCKER_IMAGE"
+      cpu                   = 100
+      memory                = 100
+      port                  = 3001
       cw_logs_stream_prefix = "CW_LOG_STREAM_PREFIX"
     },
   ]
