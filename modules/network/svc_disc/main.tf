@@ -86,13 +86,13 @@ resource "aws_lb_listener" "listener" {
 #region APIGW
 resource "aws_apigatewayv2_api" "apigw" {
   for_each      = local.domains
-  name          = each.key
+  name          = each.value.domain_name
   protocol_type = "HTTP"
 }
 
 resource "aws_apigatewayv2_stage" "apigw" {
   for_each = local.domains
-  name     = each.key
+  name     = each.value.domain_name
   api_id   = aws_apigatewayv2_api.apigw[each.key].id
 }
 
@@ -106,7 +106,7 @@ resource "aws_apigatewayv2_vpc_link" "apigw" {
 
 resource "aws_apigatewayv2_domain_name" "apigw" {
   for_each    = local.domains
-  domain_name = each.key
+  domain_name = each.value.domain_name
 
   domain_name_configuration {
     certificate_arn = each.value.acm_cert_arn
@@ -165,7 +165,7 @@ locals {
   albs       = { for _, v in var.albs : v.name => _ if local.create_alb }
 
   create_apigw = var.arch == "apigw" && var.enable
-  domains      = { for _, v in var.domains : v.name => { acm_cert_arn = v.acm_cert_arn } if local.create_apigw }
+  domains      = { for _, v in var.domains : v.name => { acm_cert_arn = v.acm_cert_arn, domain_name = v.domain_name } if local.create_apigw }
 }
 
 locals {
