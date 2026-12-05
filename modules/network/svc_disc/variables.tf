@@ -77,6 +77,7 @@ variable "domains" {
 
   type = list(object({
     name         = string
+    domain_name  = string
     zone_id      = string
     acm_cert_arn = string
   }))

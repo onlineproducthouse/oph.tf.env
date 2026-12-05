@@ -147,7 +147,7 @@ resource "aws_apigatewayv2_integration" "apigw" {
 #endregion
 
 resource "aws_route53_record" "alias" {
-  for_each = { for _, v in concat(tolist(local.alb_dns_domains), tolist(local.apigw_dns_domains)) : v.root_domain => v }
+  for_each = { for _, v in concat(tolist(local.alb_dns_domains), tolist(local.apigw_dns_domains)) : v.name => v }
 
   name    = each.value.root_domain
   zone_id = each.value.root_domain_zone_id
@@ -170,6 +170,7 @@ locals {
 
 locals {
   alb_dns_domains = flatten(values({ for _, v in var.target_groups : v.name => {
+    name                  = v.name
     root_domain           = v.domain_name
     root_domain_zone_id   = v.zone_id
     target_domain         = aws_lb.alb[v.alb_name].dns_name
@@ -177,7 +178,8 @@ locals {
   } if local.create_alb }))
 
   apigw_dns_domains = flatten(values({ for _, v in var.domains : v.name => {
-    root_domain           = v.name
+    name                  = v.name
+    root_domain           = v.domain_name
     root_domain_zone_id   = v.zone_id
     target_domain         = aws_apigatewayv2_domain_name.apigw[v.name].domain_name_configuration[0].target_domain_name
     target_domain_zone_id = aws_apigatewayv2_domain_name.apigw[v.name].domain_name_configuration[0].hosted_zone_id
