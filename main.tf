@@ -95,8 +95,8 @@ module "containers" {
   ecs_svc_min_health_perc     = each.value.ecs_svc_min_health_perc
   ecs_svc_max_health_perc     = each.value.ecs_svc_max_health_perc
 
-  alb_target_group_arn           = each.value.svc_disc_name != "" && module.networks[each.value.network].svc_disc.arch == "alb" ? module.networks[each.value.network].svc_disc.entry[each.value.svc_disc_name].target_groups[each.value.alb_target_group_name].arn : ""
-  cloud_map_svc_disc_http_ns_arn = each.value.svc_disc_name != "" && module.networks[each.value.network].svc_disc.arch == "apigw" ? module.networks[each.value.network].svc_disc.entry[each.value.svc_disc_name].cloud_map_svc_disc_http_ns_arn : ""
+  alb_target_group_arn           = each.value.svc_disc_name != "" && module.networks[each.value.network].svc_disc != null && module.networks[each.value.network].svc_disc.arch == "alb" ? module.networks[each.value.network].svc_disc.entry[each.value.svc_disc_name].target_groups[each.value.alb_target_group_name].arn : ""
+  cloud_map_svc_disc_http_ns_arn = each.value.svc_disc_name != "" && module.networks[each.value.network].svc_disc != null && module.networks[each.value.network].svc_disc.arch == "apigw" ? module.networks[each.value.network].svc_disc.entry[each.value.svc_disc_name].cloud_map_svc_disc_http_ns_arn : ""
 
   cw_logs = {
     name          = module.spaces[each.value.space].cw_logs.group_name

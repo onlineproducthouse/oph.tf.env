@@ -20,7 +20,7 @@ module "subnets" {
 
 module "svc_disc" {
   source     = "./svc_disc"
-  count      = var.service_discovery != null && var.service_discovery.arch != "" ? 1 : 0
+  count      = var.service_discovery != null && var.service_discovery.enable ? 1 : 0
   depends_on = [module.subnets]
 
   vpc_id        = local.vpc_id
