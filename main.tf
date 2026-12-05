@@ -22,11 +22,11 @@ module "networks" {
   service_discovery = each.value.service_discovery
 }
 
-module "platforms" {
-  source = "./modules/platform"
+module "spaces" {
+  source = "./modules/space"
 
   for_each = {
-    for _, v in var.platforms : v.name => v
+    for _, v in var.spaces : v.name => v
   }
 
   name    = each.value.name
@@ -39,7 +39,7 @@ module "platforms" {
 
     svc_disc_arch      = module.networks[item.network].svc_disc == null ? "" : module.networks[item.network].svc_disc.arch
     security_group_ids = module.networks[item.network].svc_disc == null ? null : [module.networks[item.network].svc_disc.security_group_id]
-    alb_target_groups  = module.networks[item.network].svc_disc == null || module.networks[item.network].svc_disc.arch != "alb" ? null : [for _, tg in module.networks[item.network].svc_disc.entry[item.svc_disc].target_groups : tg.arn if module.networks[item.network].svc_disc.arch != "alb"]
+    alb_target_groups  = item.svc_disc == "" || module.networks[item.network].svc_disc.arch != "alb" ? null : [for _, tg in module.networks[item.network].svc_disc.entry[item.svc_disc].target_groups : tg.arn]
 
     asg = {
       subnet_ids = module.networks[item.network].subnets[item.asg.subnet_type].ids
@@ -79,27 +79,27 @@ module "containers" {
 
   svc_disc_arch = module.networks[each.value.network].svc_disc == null ? null : module.networks[each.value.network].svc_disc.arch
 
-  task_role_arn = module.platforms[each.value.platform].roles != null ? module.platforms[each.value.platform].roles.task.arn : null
-  exec_role_arn = module.platforms[each.value.platform].roles != null ? module.platforms[each.value.platform].roles.execution.arn : null
-  svc_role_arn  = module.platforms[each.value.platform].roles != null ? module.platforms[each.value.platform].roles.service.arn : null
+  task_role_arn = module.spaces[each.value.space].roles != null ? module.spaces[each.value.space].roles.task.arn : null
+  exec_role_arn = module.spaces[each.value.space].roles != null ? module.spaces[each.value.space].roles.execution.arn : null
+  svc_role_arn  = module.spaces[each.value.space].roles != null ? module.spaces[each.value.space].roles.service.arn : null
 
   image  = each.value.image
   cpu    = each.value.cpu
   memory = each.value.memory
   port   = each.value.port
 
-  asg_name   = module.platforms[each.value.platform].cluster[each.value.cluster].asg_name
-  cluster_id = module.platforms[each.value.platform].cluster[each.value.cluster].ecs_cluster.id
+  asg_name   = module.spaces[each.value.space].cluster[each.value.cluster].asg_name
+  cluster_id = module.spaces[each.value.space].cluster[each.value.cluster].ecs_cluster.id
 
   ecs_svc_desired_tasks_count = each.value.ecs_svc_desired_tasks_count
   ecs_svc_min_health_perc     = each.value.ecs_svc_min_health_perc
   ecs_svc_max_health_perc     = each.value.ecs_svc_max_health_perc
 
-  alb_target_group_arn           = module.networks[each.value.network].svc_disc != null && module.networks[each.value.network].svc_disc.arch == "alb" ? module.networks[each.value.network].svc_disc.entry[each.value.svc_disc_name].target_groups[each.value.alb_target_group_name].arn : ""
-  cloud_map_svc_disc_http_ns_arn = module.networks[each.value.network].svc_disc != null && module.networks[each.value.network].svc_disc.arch == "apigw" ? module.networks[each.value.network].svc_disc.entry[each.value.svc_disc_name].cloud_map_svc_disc_http_ns_arn : ""
+  alb_target_group_arn           = each.value.svc_disc_name != "" && module.networks[each.value.network].svc_disc.arch == "alb" ? module.networks[each.value.network].svc_disc.entry[each.value.svc_disc_name].target_groups[each.value.alb_target_group_name].arn : ""
+  cloud_map_svc_disc_http_ns_arn = each.value.svc_disc_name != "" && module.networks[each.value.network].svc_disc.arch == "apigw" ? module.networks[each.value.network].svc_disc.entry[each.value.svc_disc_name].cloud_map_svc_disc_http_ns_arn : ""
 
   cw_logs = {
-    name          = module.platforms[each.value.platform].cw_logs.group_name
+    name          = module.spaces[each.value.space].cw_logs.group_name
     stream_prefix = each.value.cw_logs_stream_prefix
   }
 }

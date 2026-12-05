@@ -51,6 +51,7 @@ variable "networks" {
 
       domains = optional(list(object({
         name         = string
+        domain_name  = string
         zone_id      = string
         acm_cert_arn = string
       })), [])
@@ -58,9 +59,9 @@ variable "networks" {
   }))
 }
 
-variable "platforms" {
+variable "spaces" {
   default     = []
-  description = "Arguments for the platform module"
+  description = "Arguments for the space module"
   nullable    = false
 
   type = list(object({
@@ -130,7 +131,7 @@ variable "containers" {
 
   type = list(object({
     network               = string
-    platform              = string
+    space                 = string
     cluster               = string
     svc_disc_name         = optional(string, "")
     alb_target_group_name = optional(string, "")

@@ -1,6 +1,6 @@
 # OPH Environment Terraform Modules - Platform
 
-This module provisions resources for compute and supporting services within a platform.
+This module provisions resources for compute and supporting services within a space.
 
 The resources in this module are provisioned through submodules:
 

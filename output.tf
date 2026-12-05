@@ -2,8 +2,8 @@ output "networks" {
   value = module.networks
 }
 
-output "platforms" {
-  value = module.platforms
+output "spaces" {
+  value = module.spaces
 }
 
 output "websites" {

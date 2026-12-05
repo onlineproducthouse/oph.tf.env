@@ -5,7 +5,7 @@ This module provisions resources for running container applications and static w
 The resources provisioned in this module are split into three submodules, namely:
 
 1. Network - resources provisioned in respect of networking. [Click here to read more](./modules/network/README.md)
-2. Platform - resources provisioned in respect of the platform running on a given network. [Click here to read more](./modules/platform/README.md)
+2. Platform - resources provisioned in respect of the space running on a given network. [Click here to read more](./modules/space/README.md)
 3. Project
 
 - Container - container application resources. [Click here to read more](./modules/project/container/README.md)
@@ -22,10 +22,10 @@ For examples on how to use this module, please refer to the below examples. The 
   - [Public and Private Subnet using ALB](./examples/network/pub_and_pvt_subnets_alb/main.tf)
   - [Public Subnet using APIGW](./examples/network/pub_subnet_apigw/main.tf)
 - Platform
-  - [ALB Compute](./examples/platform/alb_compute/main.tf)
-  - [APIGW Compute](./examples/platform/apigw_compute/main.tf)
-  - [Compute without service discovery](./examples/platform/compute_no_svc_disc/main.tf)
-  - [Storage](./examples/platform/storage/main.tf)
+  - [ALB Compute](./examples/space/alb_compute/main.tf)
+  - [APIGW Compute](./examples/space/apigw_compute/main.tf)
+  - [Compute without service discovery](./examples/space/compute_no_svc_disc/main.tf)
+  - [Storage](./examples/space/storage/main.tf)
 - Project
   - [ALB Container](./examples/project/alb_container/main.tf)
   - [APIGW Container](./examples/project/apigw_container/main.tf)
