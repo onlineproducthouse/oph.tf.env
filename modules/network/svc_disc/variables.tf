@@ -31,16 +31,14 @@ variable "sg_rules" {
       type        = string
       protocol    = string
       cidr_blocks = list(string)
-      from_port   = number
-      to_port     = number
+      port        = number
     }))
 
     container = list(object({
       type        = string
       protocol    = string
       cidr_blocks = list(string)
-      from_port   = number
-      to_port     = number
+      port        = number
     }))
   })
 }

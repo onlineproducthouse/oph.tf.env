@@ -31,16 +31,16 @@ module "env" {
 
         sg_rules = {
           svc_disc = [
-            { name = "http", type = "ingress", protocol = "tcp", cidr_blocks = ["0.0.0.0/0"], from_port = 80, to_port = 80 },
-            { name = "https", type = "ingress", protocol = "tcp", cidr_blocks = ["0.0.0.0/0"], from_port = 443, to_port = 443 },
-            { name = "exampleapi", type = "egress", protocol = "tcp", cidr_blocks = [], from_port = 3000, to_port = 3000 },
-            { name = "anotherapi", type = "egress", protocol = "tcp", cidr_blocks = [], from_port = 3001, to_port = 3001 },
+            { name = "http", type = "ingress", protocol = "tcp", cidr_blocks = ["0.0.0.0/0"], port = 80 },
+            { name = "https", type = "ingress", protocol = "tcp", cidr_blocks = ["0.0.0.0/0"], port = 443 },
+            { name = "exampleapi", type = "egress", protocol = "tcp", cidr_blocks = [], port = 3000 },
+            { name = "anotherapi", type = "egress", protocol = "tcp", cidr_blocks = [], port = 3001 },
           ]
 
           container = [
-            { name = "exampleapi", type = "ingress", protocol = "tcp", cidr_blocks = [], from_port = 3000, to_port = 3000 },
-            { name = "anotherapi", type = "ingress", protocol = "tcp", cidr_blocks = [], from_port = 3001, to_port = 3001 },
-            { name = "public", type = "egress", protocol = "-1", cidr_blocks = ["0.0.0.0/0"], from_port = 0, to_port = 0 },
+            { name = "exampleapi", type = "ingress", protocol = "tcp", cidr_blocks = [], port = 3000 },
+            { name = "anotherapi", type = "ingress", protocol = "tcp", cidr_blocks = [], port = 3001 },
+            { name = "public", type = "egress", protocol = "-1", cidr_blocks = ["0.0.0.0/0"], port = 0 },
           ]
         }
 
