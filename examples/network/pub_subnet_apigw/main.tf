@@ -26,10 +26,20 @@ module "env" {
         enable = true
         arch   = "apigw"
 
-        sg_rules = [
-          { name = "public", type = "egress", protocol = "-1", cidr_blocks = ["0.0.0.0/0"], port = 0 },
-          { name = "api", type = "ingress", protocol = "tcp", cidr_blocks = ["0.0.0.0/0"], port = 3000 },
-        ]
+        sg_rules = {
+          svc_disc = [
+            { name = "http", type = "ingress", protocol = "tcp", cidr_blocks = ["0.0.0.0/0"], from_port = 80, to_port = 80 },
+            { name = "https", type = "ingress", protocol = "tcp", cidr_blocks = ["0.0.0.0/0"], from_port = 443, to_port = 443 },
+            { name = "exampleapi", type = "egress", protocol = "tcp", cidr_blocks = [], from_port = 3000, to_port = 3000 },
+            { name = "anotherapi", type = "egress", protocol = "tcp", cidr_blocks = [], from_port = 3001, to_port = 3001 },
+          ]
+
+          container = [
+            { name = "exampleapi", type = "ingress", protocol = "tcp", cidr_blocks = [], from_port = 3000, to_port = 3000 },
+            { name = "anotherapi", type = "ingress", protocol = "tcp", cidr_blocks = [], from_port = 3001, to_port = 3001 },
+            { name = "public", type = "egress", protocol = "-1", cidr_blocks = ["0.0.0.0/0"], from_port = 0, to_port = 0 },
+          ]
+        }
 
         domains = [
           { name = "example", domain_name = "api.example.com", zone_id = "HOSTED_ZONE_ID", acm_cert_arn = "arn:aws:acm:us-east-1:123412341234:certificate/certificate-id" },

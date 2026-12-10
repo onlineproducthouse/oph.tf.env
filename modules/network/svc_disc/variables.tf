@@ -18,16 +18,31 @@ variable "vpc_id" {
 }
 
 variable "sg_rules" {
-  default     = []
-  description = "A list of security group rules for service discovery security group"
-  nullable    = false
+  description = "An object with a list of security group rules for service discovery and container instances"
+  nullable    = true
 
-  type = list(object({
-    type        = string
-    protocol    = string
-    cidr_blocks = list(string)
-    port        = number
-  }))
+  default = {
+    svc_disc  = []
+    container = []
+  }
+
+  type = object({
+    svc_disc = list(object({
+      type        = string
+      protocol    = string
+      cidr_blocks = list(string)
+      from_port   = number
+      to_port     = number
+    }))
+
+    container = list(object({
+      type        = string
+      protocol    = string
+      cidr_blocks = list(string)
+      from_port   = number
+      to_port     = number
+    }))
+  })
 }
 
 variable "subnet_ids" {
@@ -61,12 +76,47 @@ variable "target_groups" {
 
   type = list(object({
     name              = string
-    domain_name       = string
-    zone_id           = string
     alb_name          = string
     port              = number
     health_check_path = string
-    acm_cert_arn      = string
+  }))
+}
+
+variable "listeners" {
+  default     = []
+  description = "A list of ALB listeners. Only applicable when 'arch' is set to 'alb'"
+  nullable    = false
+
+  type = list(object({
+    name         = string
+    alb_name     = string
+    protocol     = optional(string, "HTTP")
+    port         = optional(number, "80")
+    acm_cert_arn = optional(string, "")
+  }))
+}
+
+variable "listener_rules" {
+  default     = []
+  description = "A list of ALB listener rules. Only applicable when 'arch' is set to 'alb'"
+  nullable    = false
+
+  type = list(object({
+    name          = string
+    type          = string // supported type: forward, redirect
+    listener_name = string
+    domain_name   = string
+    zone_id       = string
+
+    forward = optional(object({
+      target_group_name = string
+    }))
+
+    redirect = optional(object({
+      port        = optional(number, 443)
+      protocol    = optional(string, "HTTPS")
+      status_code = optional(string, "HTTP_301")
+    }))
   }))
 }
 

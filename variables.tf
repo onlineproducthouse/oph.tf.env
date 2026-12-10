@@ -31,29 +31,65 @@ variable "networks" {
         name = string
       })), [])
 
-      sg_rules = optional(list(object({
-        name        = string
-        type        = string
-        protocol    = string
-        cidr_blocks = list(string)
-        port        = number
-      })), [])
-
-      target_groups = optional(list(object({
-        name              = string
-        domain_name       = string
-        zone_id           = string
-        alb_name          = string
-        port              = number
-        health_check_path = string
-        acm_cert_arn      = string
-      })), [])
-
       domains = optional(list(object({
         name         = string
         domain_name  = string
         zone_id      = string
         acm_cert_arn = string
+      })), [])
+
+      sg_rules = optional(object({
+        svc_disc = list(object({
+          type        = string
+          protocol    = string
+          cidr_blocks = list(string)
+          from_port   = number
+          to_port     = number
+        }))
+
+        container = list(object({
+          type        = string
+          protocol    = string
+          cidr_blocks = list(string)
+          from_port   = number
+          to_port     = number
+        }))
+        }), {
+        svc_disc  = []
+        container = []
+      })
+
+      target_groups = optional(list(object({
+        name              = string
+        alb_name          = string
+        port              = number
+        health_check_path = string
+      })), [])
+
+      listeners = optional(list(object({
+        name         = string
+        alb_name     = string
+        protocol     = optional(string, "HTTP")
+        port         = optional(number, "80")
+        acm_cert_arn = optional(string, "")
+      })), [])
+
+      listener_rules = optional(list(object({
+        name          = string
+        type          = string // supported type: forward, redirect
+        listener_name = string
+        domain_name   = string
+        zone_id       = string
+
+        forward = optional(object({
+          target_group_name = string
+        }))
+
+        redirect = optional(object({
+          port        = optional(number, 443)
+          protocol    = optional(string, "HTTPS")
+          status_code = optional(string, "HTTP_301")
+        }))
       })), [])
     }), null)
   }))

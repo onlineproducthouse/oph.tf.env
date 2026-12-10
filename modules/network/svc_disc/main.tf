@@ -1,4 +1,4 @@
-resource "aws_security_group" "sg" {
+resource "aws_security_group" "svc_disc" {
   name   = var.name
   vpc_id = var.vpc_id
 
@@ -7,15 +7,37 @@ resource "aws_security_group" "sg" {
   }
 }
 
-resource "aws_security_group_rule" "rule" {
-  count = length(var.sg_rules)
+resource "aws_security_group" "container" {
+  name   = var.name
+  vpc_id = var.vpc_id
 
-  security_group_id = aws_security_group.sg.id
-  type              = var.sg_rules[count.index].type
-  protocol          = var.sg_rules[count.index].protocol
-  cidr_blocks       = var.sg_rules[count.index].cidr_blocks
-  from_port         = var.sg_rules[count.index].port
-  to_port           = var.sg_rules[count.index].port
+  lifecycle {
+    create_before_destroy = false
+  }
+}
+
+resource "aws_security_group_rule" "svc_disc" {
+  count = length(var.sg_rules.svc_disc)
+
+  security_group_id        = aws_security_group.svc_disc.id
+  type                     = var.sg_rules.svc_disc[count.index].type
+  protocol                 = var.sg_rules.svc_disc[count.index].protocol
+  cidr_blocks              = var.sg_rules.svc_disc[count.index].type == "ingress" ? var.sg_rules.svc_disc[count.index].cidr_blocks : null
+  from_port                = var.sg_rules.svc_disc[count.index].from_port
+  to_port                  = var.sg_rules.svc_disc[count.index].to_port
+  source_security_group_id = var.sg_rules.svc_disc[count.index].type == "egress" ? aws_security_group.container.id : null
+}
+
+resource "aws_security_group_rule" "container" {
+  count = length(var.sg_rules.container)
+
+  security_group_id        = aws_security_group.container.id
+  type                     = var.sg_rules.container[count.index].type
+  protocol                 = var.sg_rules.container[count.index].protocol
+  cidr_blocks              = var.sg_rules.container[count.index].type == "egress" ? var.sg_rules.container[count.index].cidr_blocks : null
+  from_port                = var.sg_rules.container[count.index].from_port
+  to_port                  = var.sg_rules.container[count.index].to_port
+  source_security_group_id = var.sg_rules.container[count.index].type == "ingress" ? aws_security_group.container.id : null
 }
 
 #region ALB
@@ -24,7 +46,7 @@ resource "aws_lb" "alb" {
   name               = each.key
   internal           = false
   load_balancer_type = "application"
-  security_groups    = [aws_security_group.sg.id]
+  security_groups    = [aws_security_group.svc_disc.id]
   subnets            = var.subnet_ids
 }
 
@@ -61,24 +83,64 @@ resource "aws_lb_target_group" "tg" {
 
 resource "aws_lb_listener" "listener" {
   for_each = {
-    for v in var.target_groups : v.name => {
+    for v in var.listeners : v.name => {
       alb_name     = v.alb_name
+      protocol     = v.protocol
       port         = v.port
       acm_cert_arn = v.acm_cert_arn
     } if local.create_alb
   }
 
   load_balancer_arn = aws_lb.alb[each.value.alb_name].arn
+  protocol          = upper(each.value.protocol)
+  port              = each.value.port
 
-  protocol = "HTTPS"
-  port     = each.value.port
-
-  ssl_policy      = "ELBSecurityPolicy-2016-08"
+  ssl_policy      = each.value.acm_cert_arn == "" ? null : "ELBSecurityPolicy-2016-08"
   certificate_arn = each.value.acm_cert_arn
 
   default_action {
     type             = "forward"
-    target_group_arn = aws_lb_target_group.tg[each.key].arn
+    target_group_arn = aws_lb_target_group.tg[each.value.target_group_name].arn
+  }
+}
+
+resource "aws_lb_listener_rule" "rule" {
+  for_each = {
+    for v in var.listener_rules : v.name => {
+      listener_name     = v.listener_name
+      target_group_name = v.target_group_name
+    } if local.create_alb
+  }
+
+  listener_arn = aws_lb_listener.listener[each.value.listener_name].arn
+
+  dynamic "action" {
+    for_each = each.value.type == "forward" ? ["This is a hack"] : []
+
+    content {
+      type             = each.value.type
+      target_group_arn = each.value.type == "forward" ? aws_lb_target_group.tg[each.value.forward.target_group_name].arn : null
+    }
+  }
+
+  dynamic "action" {
+    for_each = each.value.type == "redirect" ? ["This is a hack"] : []
+
+    content {
+      type = each.value.type
+
+      redirect {
+        port        = each.value.redirect.port
+        protocol    = each.value.redirect.protocol
+        status_code = each.value.redirect.status_code
+      }
+    }
+  }
+
+  condition {
+    host_header {
+      values = [each.value.domain_name]
+    }
   }
 }
 #endregion
@@ -101,7 +163,7 @@ resource "aws_apigatewayv2_vpc_link" "apigw" {
 
   name               = "${var.name}-apigw-vpc-link"
   subnet_ids         = var.subnet_ids
-  security_group_ids = [aws_security_group.sg.id]
+  security_group_ids = [aws_security_group.svc_disc.id]
 }
 
 resource "aws_apigatewayv2_domain_name" "apigw" {
@@ -169,7 +231,7 @@ locals {
 }
 
 locals {
-  alb_dns_domains = flatten(values({ for _, v in var.target_groups : v.name => {
+  alb_dns_domains = flatten(values({ for _, v in var.listener_rules : v.name => {
     name                  = v.name
     root_domain           = v.domain_name
     root_domain_zone_id   = v.zone_id

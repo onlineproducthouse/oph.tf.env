@@ -1,9 +1,13 @@
 output "svc_disc" {
   value = {
-    enabled           = var.enable
-    arch              = var.arch
-    security_group_id = aws_security_group.sg.id
-    entry             = local.svc_disc[var.arch]
+    enabled = var.enable
+    arch    = var.arch
+    entry   = local.svc_disc[var.arch]
+
+    security_group_id = {
+      svc_disc  = aws_security_group.svc_disc.id
+      container = aws_security_group.container.id
+    }
   }
 }
 

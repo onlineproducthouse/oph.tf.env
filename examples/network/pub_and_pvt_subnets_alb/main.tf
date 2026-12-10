@@ -29,30 +29,67 @@ module "env" {
 
         albs = [{ name = "example" }]
 
-        sg_rules = [
-          { name = "public", type = "egress", protocol = "-1", cidr_blocks = ["0.0.0.0/0"], port = 0 },
-          { name = "exampleapi", type = "ingress", protocol = "tcp", cidr_blocks = ["0.0.0.0/0"], port = 3000 },
-          { name = "anotherapi", type = "ingress", protocol = "tcp", cidr_blocks = ["0.0.0.0/0"], port = 3001 },
-        ]
+        sg_rules = {
+          svc_disc = [
+            { name = "http", type = "ingress", protocol = "tcp", cidr_blocks = ["0.0.0.0/0"], from_port = 80, to_port = 80 },
+            { name = "https", type = "ingress", protocol = "tcp", cidr_blocks = ["0.0.0.0/0"], from_port = 443, to_port = 443 },
+            { name = "exampleapi", type = "egress", protocol = "tcp", cidr_blocks = [], from_port = 3000, to_port = 3000 },
+            { name = "anotherapi", type = "egress", protocol = "tcp", cidr_blocks = [], from_port = 3001, to_port = 3001 },
+          ]
+
+          container = [
+            { name = "exampleapi", type = "ingress", protocol = "tcp", cidr_blocks = [], from_port = 3000, to_port = 3000 },
+            { name = "anotherapi", type = "ingress", protocol = "tcp", cidr_blocks = [], from_port = 3001, to_port = 3001 },
+            { name = "public", type = "egress", protocol = "-1", cidr_blocks = ["0.0.0.0/0"], from_port = 0, to_port = 0 },
+          ]
+        }
 
         target_groups = [
           {
             name              = "exampleapi"
-            domain_name       = "api.example.com"
-            zone_id           = "HOSTED_ZONE_ID"
             alb_name          = "example"
             port              = 3000
             health_check_path = "/ping"
-            acm_cert_arn      = "arn:aws:acm:us-east-1:123412341234:certificate/certificate-id"
           },
           {
             name              = "anotherapi"
-            domain_name       = "api.example.com"
-            zone_id           = "HOSTED_ZONE_ID"
             alb_name          = "example"
             port              = 3001
             health_check_path = "/ping"
-            acm_cert_arn      = "arn:aws:acm:us-east-1:123412341234:certificate/certificate-id"
+          },
+        ]
+
+        listeners = [
+          {
+            // HTTP, port 80
+            name     = "http"
+            alb_name = "example"
+          },
+          {
+            name         = "https"
+            alb_name     = "example"
+            protocol     = "HTTPS"
+            port         = 443
+            acm_cert_arn = "arn:aws:acm:us-east-1:123412341234:certificate/certificate-id"
+          },
+        ]
+
+        listener_rules = [
+          {
+            name          = "http_to_https"
+            type          = "redirect"
+            listener_name = "http"
+            domain_name   = "exampleapi.example.com"
+            zone_id       = "HOSTED_ZONE_ID"
+            redirect      = {}
+          },
+          {
+            name          = "alb_to_exampleapi"
+            type          = "forward"
+            listener_name = "https"
+            domain_name   = "exampleapi.example.com"
+            zone_id       = "HOSTED_ZONE_ID"
+            forward       = { target_group_name = "exampleapi" }
           },
         ]
       }
