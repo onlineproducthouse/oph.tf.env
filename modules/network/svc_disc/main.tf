@@ -37,7 +37,7 @@ resource "aws_security_group_rule" "container" {
   cidr_blocks              = var.sg_rules.container[count.index].type == "egress" ? var.sg_rules.container[count.index].cidr_blocks : null
   from_port                = var.sg_rules.container[count.index].port
   to_port                  = var.sg_rules.container[count.index].port
-  source_security_group_id = var.enable && var.sg_rules.container[count.index].type == "ingress" ? aws_security_group.container.id : null
+  source_security_group_id = var.enable && var.sg_rules.container[count.index].type == "ingress" ? aws_security_group.svc_disc.id : null
 }
 
 #region ALB
@@ -60,11 +60,10 @@ resource "aws_lb_target_group" "tg" {
   }
 
   name        = each.key
-  target_type = "instance"
   vpc_id      = var.vpc_id
-
-  protocol = "HTTP"
-  port     = each.value.port
+  protocol    = "HTTP"
+  target_type = "instance"
+  port        = each.value.port
 
   health_check {
     enabled = true
@@ -76,7 +75,6 @@ resource "aws_lb_target_group" "tg" {
     unhealthy_threshold = 5
 
     protocol = "HTTP"
-    port     = each.value.port
     path     = each.value.health_check_path
   }
 }
@@ -258,5 +256,5 @@ locals {
     root_domain_zone_id   = v.zone_id
     target_domain         = var.arch == "alb" ? aws_lb.alb[v.alb_name].dns_name : aws_apigatewayv2_domain_name.apigw[v.name].domain_name_configuration[0].target_domain_name
     target_domain_zone_id = var.arch == "alb" ? aws_lb.alb[v.alb_name].zone_id : aws_apigatewayv2_domain_name.apigw[v.name].domain_name_configuration[0].hosted_zone_id
-  } if local.create_apigw }))
+  } if local.create_apigw || local.create_alb }))
 }
