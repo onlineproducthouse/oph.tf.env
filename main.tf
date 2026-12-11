@@ -6,6 +6,11 @@ terraform {
       source  = "hashicorp/aws"
       version = "6.67.0"
     }
+
+    time = {
+      source  = "hashicorp/time"
+      version = "~> 0.13"
+    }
   }
 }
 
@@ -38,7 +43,7 @@ module "spaces" {
     instance = item.instance
 
     svc_disc_arch      = module.networks[item.network].svc_disc == null ? "" : module.networks[item.network].svc_disc.arch
-    security_group_ids = module.networks[item.network].svc_disc == null ? null : [module.networks[item.network].svc_disc.security_group_id.svc_disc]
+    security_group_ids = module.networks[item.network].svc_disc == null ? null : [module.networks[item.network].svc_disc.security_group_id.container]
     alb_target_groups  = module.networks[item.network].svc_disc == null || module.networks[item.network].svc_disc.arch != "alb" ? null : [for _, tg in module.networks[item.network].svc_disc.entry[item.svc_disc].target_groups : tg.arn]
 
     asg = {

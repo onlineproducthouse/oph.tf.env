@@ -91,6 +91,12 @@ variable "listeners" {
     protocol     = optional(string, "HTTP")
     port         = optional(number, "80")
     acm_cert_arn = optional(string, "")
+
+    redirect = optional(object({
+      port        = optional(number, 443)
+      protocol    = optional(string, "HTTPS")
+      status_code = optional(string, "HTTP_301")
+    }))
   }))
 }
 
@@ -102,6 +108,7 @@ variable "listener_rules" {
   type = list(object({
     name          = string
     type          = string // supported type: forward, redirect
+    alb_name      = string
     listener_name = string
     domain_name   = string
     zone_id       = string
@@ -124,9 +131,10 @@ variable "domains" {
   nullable    = false
 
   type = list(object({
-    name         = string
-    domain_name  = string
-    zone_id      = string
-    acm_cert_arn = string
+    name         = optional(string)
+    alb_name     = optional(string)
+    domain_name  = optional(string)
+    zone_id      = optional(string)
+    acm_cert_arn = optional(string)
   }))
 }

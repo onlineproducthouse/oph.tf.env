@@ -32,10 +32,11 @@ variable "networks" {
       })), [])
 
       domains = optional(list(object({
-        name         = string
-        domain_name  = string
-        zone_id      = string
-        acm_cert_arn = string
+        name         = optional(string)
+        alb_name     = optional(string)
+        domain_name  = optional(string)
+        zone_id      = optional(string)
+        acm_cert_arn = optional(string)
       })), [])
 
       sg_rules = optional(object({
@@ -70,24 +71,41 @@ variable "networks" {
         protocol     = optional(string, "HTTP")
         port         = optional(number, "80")
         acm_cert_arn = optional(string, "")
+
+        redirect = optional(object({
+          port        = optional(number, 443)
+          protocol    = optional(string, "HTTPS")
+          status_code = optional(string, "HTTP_301")
+          }), {
+          port        = 443
+          protocol    = "HTTPS"
+          status_code = "HTTP_301"
+        })
       })), [])
 
       listener_rules = optional(list(object({
         name          = string
         type          = string // supported type: forward, redirect
+        alb_name      = string
         listener_name = string
         domain_name   = string
         zone_id       = string
 
         forward = optional(object({
           target_group_name = string
-        }))
+          }), {
+          target_group_name = ""
+        })
 
         redirect = optional(object({
           port        = optional(number, 443)
           protocol    = optional(string, "HTTPS")
           status_code = optional(string, "HTTP_301")
-        }))
+          }), {
+          port        = 443
+          protocol    = "HTTPS"
+          status_code = "HTTP_301"
+        })
       })), [])
     }), null)
   }))
