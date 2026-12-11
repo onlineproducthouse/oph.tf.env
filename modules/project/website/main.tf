@@ -72,7 +72,7 @@ resource "aws_s3_bucket_policy" "host" {
           "Service" : "cloudfront.amazonaws.com"
         },
         "Action" : "s3:GetObject",
-        "Resource" : "arn:aws:s3:::${aws_s3_bucket.host.id}/*",
+        "Resource" : "${aws_s3_bucket.host.arn}/*",
         "Condition" : {
           StringEquals : {
             "AWS:SourceArn" = aws_cloudfront_distribution.cdn.arn
@@ -94,13 +94,6 @@ resource "aws_cloudfront_origin_access_control" "oac" {
 
 resource "aws_cloudfront_distribution" "cdn" {
   origin {
-    # custom_origin_config {
-    #   http_port              = "80"
-    #   https_port             = "443"
-    #   origin_protocol_policy = "http-only"
-    #   origin_ssl_protocols   = ["TLSv1", "TLSv1.1", "TLSv1.2"]
-    # }
-
     domain_name              = aws_s3_bucket.host.bucket_regional_domain_name
     origin_id                = var.domain_name
     origin_access_control_id = aws_cloudfront_origin_access_control.oac.id
