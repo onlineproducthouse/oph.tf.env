@@ -17,15 +17,15 @@ variable "acm_cert_arn" {
 }
 
 variable "index_page" {
-  default     = "index.html"
   description = "e.g. index.html"
+  default     = "index.html"
   type        = string
   nullable    = false
 }
 
 variable "error_page" {
-  default     = "error.html"
   description = "e.g. error.html"
+  default     = "error.html"
   type        = string
   nullable    = false
 }

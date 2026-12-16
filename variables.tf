@@ -3,14 +3,13 @@ variable "region" {
 }
 
 variable "networks" {
-  default     = []
   description = "Arguments for the network module"
-  nullable    = false
+  default     = []
 
   type = list(object({
     name           = string
-    vpc_id         = optional(string, "")
-    vpc_cidr_block = optional(string, "")
+    vpc_id         = optional(string, null)
+    vpc_cidr_block = optional(string, null)
 
     subnets = optional(object({
       enable            = optional(bool, false)
@@ -27,9 +26,7 @@ variable "networks" {
       enable = optional(bool, false)
       arch   = optional(string, "")
 
-      albs = optional(list(object({
-        name = string
-      })), [])
+      albs = optional(list(object({ name = string })), [])
 
       domains = optional(list(object({
         name         = optional(string)
@@ -39,24 +36,27 @@ variable "networks" {
         acm_cert_arn = optional(string)
       })), [])
 
-      sg_rules = optional(object({
-        svc_disc = list(object({
-          type        = string
-          protocol    = string
-          cidr_blocks = list(string)
-          port        = number
-        }))
+      sg_rules = optional(
+        object({
+          svc_disc = optional(list(object({
+            type        = string
+            protocol    = string
+            cidr_blocks = list(string)
+            port        = number
+          })), [])
 
-        container = list(object({
-          type        = string
-          protocol    = string
-          cidr_blocks = list(string)
-          port        = number
-        }))
-        }), {
-        svc_disc  = []
-        container = []
-      })
+          container = optional(list(object({
+            type        = string
+            protocol    = string
+            cidr_blocks = list(string)
+            port        = number
+          })), [])
+        }),
+        {
+          svc_disc  = []
+          container = []
+        }
+      )
 
       target_groups = optional(list(object({
         name              = string
@@ -91,11 +91,14 @@ variable "networks" {
         domain_name   = string
         zone_id       = string
 
-        forward = optional(object({
-          target_group_name = string
-          }), {
-          target_group_name = ""
-        })
+        forward = optional(
+          object({
+            target_group_name = string
+          }),
+          {
+            target_group_name = ""
+          }
+        )
 
         redirect = optional(object({
           port        = optional(number, 443)
@@ -112,9 +115,8 @@ variable "networks" {
 }
 
 variable "spaces" {
-  default     = []
   description = "Arguments for the space module"
-  nullable    = false
+  default     = []
 
   type = list(object({
     name = string
@@ -138,10 +140,10 @@ variable "spaces" {
     cluster = optional(list(object({
       name     = string
       network  = string
-      svc_disc = optional(string, null)
+      svc_disc = optional(string, "")
 
       instance = object({
-        enable   = bool
+        enable   = optional(bool, false)
         image_id = string
         type     = string
       })

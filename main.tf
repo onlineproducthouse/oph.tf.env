@@ -18,8 +18,8 @@ module "networks" {
 
   vpc_id            = each.value.vpc_id
   vpc_cidr_block    = each.value.vpc_cidr_block
-  subnets           = each.value.subnets
-  service_discovery = each.value.service_discovery
+  subnets           = try(each.value.subnets, null)
+  service_discovery = try(each.value.service_discovery, null)
 }
 
 module "spaces" {
@@ -37,9 +37,9 @@ module "spaces" {
     name     = item.name
     instance = item.instance
 
-    svc_disc_arch      = module.networks[item.network].svc_disc == null ? "" : module.networks[item.network].svc_disc.arch
-    security_group_ids = module.networks[item.network].svc_disc == null ? null : [module.networks[item.network].svc_disc.security_group_id.container]
-    alb_target_groups  = module.networks[item.network].svc_disc == null || module.networks[item.network].svc_disc.arch != "alb" ? null : [for _, tg in module.networks[item.network].svc_disc.entry[item.svc_disc].target_groups : tg.arn]
+    svc_disc_arch      = try(module.networks[item.network].svc_disc.arch, "")
+    security_group_ids = try(module.networks[item.network].svc_disc, null) != null ? [module.networks[item.network].svc_disc.security_group_id.container] : null
+    alb_target_groups  = try(module.networks[item.network].svc_disc.entry[item.svc_disc].target_groups, null) != null ? [for _, tg in module.networks[item.network].svc_disc.entry[item.svc_disc].target_groups : tg.arn] : null
 
     asg = {
       subnet_ids = module.networks[item.network].subnets[item.asg.subnet_type].ids
@@ -67,6 +67,8 @@ module "websites" {
 module "containers" {
   source = "./modules/project/container"
 
+  depends_on = [module.spaces]
+
   for_each = {
     for _, v in var.containers : v.name => v
   }
@@ -77,11 +79,10 @@ module "containers" {
 
   proc_type = each.value.proc_type
 
-  svc_disc_arch = module.networks[each.value.network].svc_disc == null ? null : module.networks[each.value.network].svc_disc.arch
+  svc_disc_arch = try(module.networks[each.value.network].svc_disc.arch, "")
 
-  task_role_arn = module.spaces[each.value.space].roles != null ? module.spaces[each.value.space].roles.task.arn : null
-  exec_role_arn = module.spaces[each.value.space].roles != null ? module.spaces[each.value.space].roles.execution.arn : null
-  svc_role_arn  = module.spaces[each.value.space].roles != null ? module.spaces[each.value.space].roles.service.arn : null
+  task_role_arn = try(module.spaces[each.value.space].roles.task.arn, null)
+  exec_role_arn = try(module.spaces[each.value.space].roles.execution.arn, null)
 
   image  = each.value.image
   cpu    = each.value.cpu
@@ -95,8 +96,8 @@ module "containers" {
   ecs_svc_min_health_perc     = each.value.ecs_svc_min_health_perc
   ecs_svc_max_health_perc     = each.value.ecs_svc_max_health_perc
 
-  alb_target_group_arn           = each.value.svc_disc_name != "" && module.networks[each.value.network].svc_disc != null && module.networks[each.value.network].svc_disc.arch == "alb" ? module.networks[each.value.network].svc_disc.entry[each.value.svc_disc_name].target_groups[each.value.alb_target_group_name].arn : ""
-  cloud_map_svc_disc_http_ns_arn = each.value.svc_disc_name != "" && module.networks[each.value.network].svc_disc != null && module.networks[each.value.network].svc_disc.arch == "apigw" ? module.networks[each.value.network].svc_disc.entry[each.value.svc_disc_name].cloud_map_svc_disc_http_ns_arn : ""
+  alb_target_group_arn           = try(module.networks[each.value.network].svc_disc.entry[each.value.svc_disc_name].target_groups[each.value.alb_target_group_name].arn, "")
+  cloud_map_svc_disc_http_ns_arn = try(module.networks[each.value.network].svc_disc.entry[each.value.svc_disc_name].cloud_map_svc_disc_http_ns_arn, "")
 
   cw_logs = {
     name          = module.spaces[each.value.space].cw_logs.group_name

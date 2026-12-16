@@ -4,7 +4,6 @@ resource "aws_ecs_service" "service" {
   name                    = var.name
   cluster                 = var.cluster_id
   scheduling_strategy     = "REPLICA"
-  iam_role                = local.is_web && var.svc_disc_arch == "alb" ? var.svc_role_arn : null
   enable_ecs_managed_tags = true
   force_new_deployment    = true
 

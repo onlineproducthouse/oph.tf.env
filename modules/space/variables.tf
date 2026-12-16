@@ -1,13 +1,22 @@
 variable "name" {
   description = "A name for the space"
-  type        = string
   nullable    = false
+  type        = string
+}
+
+variable "cw_logs" {
+  description = "Cloud watch logging configuration"
+  default     = null
+
+  type = object({
+    name              = string
+    retention_in_days = optional(number, 1)
+  })
 }
 
 variable "content" {
   default     = null
   description = "Arguments for the content module"
-  nullable    = true
 
   type = object({
     cors_rules = optional(list(object({
@@ -17,25 +26,13 @@ variable "content" {
       allowed_origins = list(string)
       expose_headers  = list(string)
       max_age_seconds = number
-    })), null)
-  })
-}
-
-variable "cw_logs" {
-  default     = null
-  description = "Cloud watch logging configuration"
-  nullable    = true
-
-  type = object({
-    name              = string
-    retention_in_days = optional(number, 1)
+    })), [])
   })
 }
 
 variable "cluster" {
-  default     = []
   description = "Arguments for the cluster module"
-  nullable    = true
+  default     = []
 
   type = list(object({
     name               = string
@@ -44,7 +41,7 @@ variable "cluster" {
     alb_target_groups  = optional(list(string), [])
 
     instance = object({
-      enable   = bool
+      enable   = optional(bool, false)
       image_id = string
       type     = string
     })

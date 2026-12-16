@@ -1,24 +1,32 @@
 variable "name" {
-  description = "A name for the space"
-  type        = string
+  description = "A name for the cluster"
   nullable    = false
+  type        = string
 }
 
 variable "iam_instance_profile_arn" {
   description = "An IAM Instance Profile ARN for the launch template"
-  type        = string
   nullable    = false
+  type        = string
 }
 
 variable "svc_disc_arch" {
-  default     = ""
   description = "The architecture implemented for service discovery. Only 'alb' and 'apigw' are accepted"
+  default     = ""
+  nullable    = false
   type        = string
 }
 
 variable "security_group_ids" {
   default     = []
   description = "The security group ID list for compute resources"
+  nullable    = false
+  type        = list(string)
+}
+
+variable "alb_target_groups" {
+  description = "AWS ALB target group ARNs. Only applicable if svc_disc_arch is alb"
+  default     = []
   nullable    = false
   type        = list(string)
 }
@@ -44,11 +52,4 @@ variable "asg" {
     max        = optional(number, 1)
     desired    = optional(number, 1)
   })
-}
-
-variable "alb_target_groups" {
-  default     = []
-  description = "AWS ALB target group ARNs. Only applicable if svc_disc_arch is alb"
-  nullable    = false
-  type        = list(string)
 }

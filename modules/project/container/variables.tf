@@ -1,3 +1,9 @@
+variable "region" {
+  description = "AWS region for resources"
+  nullable    = false
+  type        = string
+}
+
 variable "name" {
   description = "The name of the project"
   nullable    = false
@@ -5,21 +11,15 @@ variable "name" {
 }
 
 variable "proc_type" {
-  default     = "batch"
   description = "Describe the kind or purpose for the container. Only 'web' and 'batch' are accepted"
+  default     = "batch"
   nullable    = false
   type        = string
 }
 
 variable "svc_disc_arch" {
-  default     = ""
   description = "The architecture implemented for service discovery. Only 'alb' and 'apigw' are accepted"
-  nullable    = false
-  type        = string
-}
-
-variable "region" {
-  description = "AWS region for resources"
+  default     = ""
   nullable    = false
   type        = string
 }
@@ -38,12 +38,6 @@ variable "task_role_arn" {
 
 variable "exec_role_arn" {
   description = "IAM role arn for ECS task execution"
-  nullable    = false
-  type        = string
-}
-
-variable "svc_role_arn" {
-  description = "IAM role arn for ECS service"
   nullable    = false
   type        = string
 }

@@ -47,13 +47,13 @@ module "env" {
         target_groups = [
           {
             name              = "exampleapi"
-            alb_name          = "example"
+            alb_name          = "examplealb"
             port              = 3000
             health_check_path = "/ping"
           },
           {
             name              = "anotherapi"
-            alb_name          = "example"
+            alb_name          = "examplealb"
             port              = 3001
             health_check_path = "/ping"
           },
@@ -63,11 +63,11 @@ module "env" {
           {
             // HTTP, port 80
             name     = "http"
-            alb_name = "example"
+            alb_name = "examplealb"
           },
           {
             name         = "https"
-            alb_name     = "example"
+            alb_name     = "examplealb"
             protocol     = "HTTPS"
             port         = 443
             acm_cert_arn = "arn:aws:acm:us-east-1:123412341234:certificate/certificate-id"
@@ -78,6 +78,7 @@ module "env" {
           {
             name          = "http_to_https"
             type          = "redirect"
+            alb_name      = "examplealb"
             listener_name = "http"
             domain_name   = "exampleapi.example.com"
             zone_id       = "HOSTED_ZONE_ID"
@@ -86,6 +87,7 @@ module "env" {
           {
             name          = "alb_to_exampleapi"
             type          = "forward"
+            alb_name      = "examplealb"
             listener_name = "https"
             domain_name   = "exampleapi.example.com"
             zone_id       = "HOSTED_ZONE_ID"

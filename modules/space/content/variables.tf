@@ -1,12 +1,12 @@
 variable "name" {
-  description = "A name for the space"
-  type        = string
+  description = "A name for the space content storage"
   nullable    = false
+  type        = string
 }
 
 variable "cors_rules" {
-  default     = []
   description = "CORS rules for File Service AWS S3 Bucket"
+  default     = []
   nullable    = false
 
   type = list(object({
