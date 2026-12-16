@@ -32,6 +32,26 @@ locals {
     {
       name               = "task"
       assume_role_policy = local.ecs_task_trust_policy
+
+      policy = jsonencode({
+        Version = "2012-10-17"
+
+        Statement = [
+          {
+            Effect = "Allow"
+            Action = [
+              "ecr:BatchCheckLayerAvailability",
+              "ecr:BatchGetImage",
+              "ecr:GetAuthorizationToken",
+              "ecr:GetDownloadUrlForLayer",
+
+              "s3:GetObject",
+              "s3:GetBucketLocation",
+            ]
+            Resource = "*"
+          }
+        ]
+      })
     },
     {
       name               = "execution"
@@ -44,14 +64,21 @@ locals {
           {
             Effect = "Allow"
             Action = [
-              "s3:GetObject"
-            ]
-            Resource = "*"
-          },
-          {
-            Effect = "Allow"
-            Action = [
-              "s3:GetBucketLocation"
+              "ecr:BatchGetImage",
+              "ecr:GetAuthorizationToken",
+              "ecr:GetDownloadUrlForLayer",
+
+              # "logs:CreateDelivery",
+              # "logs:CreateLogDelivery",
+              # "logs:CreateLogGroup",
+              # "logs:Describe*",
+              # "logs:Get*",
+              # "logs:List*",
+              "logs:CreateLogStream",
+              "logs:PutLogEvents",
+
+              "s3:GetObject",
+              "s3:GetBucketLocation",
             ]
             Resource = "*"
           }
@@ -77,7 +104,7 @@ locals {
               "ecs:StartTelemetrySession",
               "ecs:SubmitAttachmentStateChanges",
               "ecs:SubmitContainerStateChange",
-              "ecs:SubmitTaskStateChange"
+              "ecs:SubmitTaskStateChange",
             ]
 
             Resource = "*"
@@ -110,17 +137,17 @@ locals {
           },
 
           # awslogs driver
-          {
-            Sid    = "CloudWatchLogs"
-            Effect = "Allow"
+          # {
+          #   Sid    = "CloudWatchLogs"
+          #   Effect = "Allow"
 
-            Action = [
-              "logs:CreateLogStream",
-              "logs:PutLogEvents"
-            ]
+          #   Action = [
+          #     "logs:CreateLogStream",
+          #     "logs:PutLogEvents"
+          #   ]
 
-            Resource = "*"
-          }
+          #   Resource = "*"
+          # }
         ]
       })
 

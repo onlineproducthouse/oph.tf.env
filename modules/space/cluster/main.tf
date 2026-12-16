@@ -78,7 +78,7 @@ resource "aws_ecs_cluster_capacity_providers" "cluster_cap_provider" {
 }
 
 resource "aws_autoscaling_attachment" "api" {
-  count = var.svc_disc_arch == "alb" && length(aws_autoscaling_group.asg) > 0 ? length(var.alb_target_groups) : 0
+  count = var.svc_disc_arch == "alb" ? length(aws_autoscaling_group.asg) : 0
 
   autoscaling_group_name = aws_autoscaling_group.asg[0].name
   lb_target_group_arn    = var.alb_target_groups[count.index]

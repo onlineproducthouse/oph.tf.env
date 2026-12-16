@@ -38,10 +38,10 @@ resource "aws_security_group_rule" "svc_disc" {
   security_group_id        = aws_security_group.svc_disc.id
   type                     = var.sg_rules.svc_disc[count.index].type
   protocol                 = var.sg_rules.svc_disc[count.index].protocol
-  cidr_blocks              = var.sg_rules.svc_disc[count.index].type == "ingress" ? var.sg_rules.svc_disc[count.index].cidr_blocks : []
+  cidr_blocks              = try(var.sg_rules.svc_disc[count.index].type, "") == "ingress" ? var.sg_rules.svc_disc[count.index].cidr_blocks : null
   from_port                = var.sg_rules.svc_disc[count.index].port
   to_port                  = var.sg_rules.svc_disc[count.index].port
-  source_security_group_id = var.sg_rules.svc_disc[count.index].type == "egress" ? aws_security_group.container.id : null
+  source_security_group_id = try(var.sg_rules.svc_disc[count.index].type, "") == "egress" ? aws_security_group.container.id : null
 }
 
 resource "aws_security_group_rule" "container" {
@@ -50,10 +50,10 @@ resource "aws_security_group_rule" "container" {
   security_group_id        = aws_security_group.container.id
   type                     = var.sg_rules.container[count.index].type
   protocol                 = var.sg_rules.container[count.index].protocol
-  cidr_blocks              = var.sg_rules.container[count.index].type == "egress" ? var.sg_rules.container[count.index].cidr_blocks : []
+  cidr_blocks              = try(var.sg_rules.container[count.index].type, "") == "egress" ? var.sg_rules.container[count.index].cidr_blocks : null
   from_port                = var.sg_rules.container[count.index].port
   to_port                  = var.sg_rules.container[count.index].port
-  source_security_group_id = var.sg_rules.container[count.index].type == "ingress" ? aws_security_group.svc_disc.id : null
+  source_security_group_id = try(var.sg_rules.container[count.index].type, "") == "ingress" ? aws_security_group.svc_disc.id : null
 }
 
 # resource "aws_vpc_security_group_ingress_rule" "self" {

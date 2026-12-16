@@ -78,6 +78,11 @@ resource "aws_ecs_task_definition" "task" {
   container_definitions    = jsonencode(local.container_definitions)
 }
 
+resource "aws_cloudwatch_log_stream" "logging" {
+  name           = var.cw_logs.stream_prefix
+  log_group_name = var.cw_logs.name
+}
+
 locals {
   is_web = var.proc_type == "web"
 
