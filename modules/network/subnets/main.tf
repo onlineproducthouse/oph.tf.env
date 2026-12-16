@@ -1,3 +1,11 @@
+locals {
+  subnet_cidr_blocks = {
+    private = flatten([for v in var.subnets : v.cidr_blocks if v.is_private])
+    public  = flatten([for v in var.subnets : v.cidr_blocks if !v.is_private])
+  }
+}
+
+#region fixed
 resource "aws_internet_gateway" "igw" {
   vpc_id = var.vpc_id
 }
@@ -16,18 +24,6 @@ resource "aws_subnet" "public" {
   vpc_id            = var.vpc_id
   availability_zone = element(var.availability_zone, count.index)
   cidr_block        = element(local.subnet_cidr_blocks.public, count.index)
-}
-
-resource "aws_eip" "eip" {
-  count  = var.enable && length(aws_subnet.private) > 0 ? length(local.subnet_cidr_blocks.public) : 0
-  domain = "vpc"
-}
-
-resource "aws_nat_gateway" "nat" {
-  count = var.enable && length(aws_eip.eip) > 0 ? length(aws_subnet.public.*.id) : 0
-
-  allocation_id = element(aws_eip.eip.*.id, count.index)
-  subnet_id     = element(aws_subnet.public.*.id, count.index)
 }
 
 resource "aws_route_table" "private" {
@@ -55,7 +51,7 @@ resource "aws_route_table_association" "public" {
 }
 
 resource "aws_route" "private" {
-  count = var.enable && length(aws_nat_gateway.nat) > 0 ? length(aws_route_table.private) : 0
+  count = length(aws_nat_gateway.nat)
 
   route_table_id         = element(aws_route_table.private.*.id, count.index)
   nat_gateway_id         = element(aws_nat_gateway.nat.*.id, count.index)
@@ -69,10 +65,18 @@ resource "aws_route" "public" {
   gateway_id             = aws_internet_gateway.igw.id
   destination_cidr_block = "0.0.0.0/0"
 }
+#endregion
 
-locals {
-  subnet_cidr_blocks = {
-    private = flatten([for v in var.subnets : v.cidr_blocks if v.is_private])
-    public  = flatten([for v in var.subnets : v.cidr_blocks if !v.is_private])
-  }
+#region enabled
+resource "aws_eip" "eip" {
+  count  = var.enable && length(aws_subnet.private) > 0 ? length(local.subnet_cidr_blocks.public) : 0
+  domain = "vpc"
 }
+
+resource "aws_nat_gateway" "nat" {
+  count = var.enable && length(aws_subnet.private) > 0 ? length(aws_subnet.public.*.id) : 0
+
+  allocation_id = element(aws_eip.eip.*.id, count.index)
+  subnet_id     = element(aws_subnet.public.*.id, count.index)
+}
+#endregion

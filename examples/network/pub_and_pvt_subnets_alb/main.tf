@@ -29,6 +29,23 @@ module "env" {
 
         albs = [{ name = "example" }]
 
+        domains = [
+          {
+            name         = "example"
+            alb_name     = "example"
+            domain_name  = "exampleapi.example.com"
+            zone_id      = "HOSTED_ZONE_ID"
+            acm_cert_arn = "arn:aws:acm:us-east-1:123412341234:certificate/certificate-id"
+          },
+          {
+            name         = "another"
+            alb_name     = "example"
+            domain_name  = "anotherapi.example.com"
+            zone_id      = "HOSTED_ZONE_ID"
+            acm_cert_arn = "arn:aws:acm:us-east-1:123412341234:certificate/certificate-id"
+          },
+        ]
+
         sg_rules = {
           svc_disc = [
             { name = "http", type = "ingress", protocol = "tcp", cidr_blocks = ["0.0.0.0/0"], port = 80 },
@@ -76,20 +93,39 @@ module "env" {
 
         listener_rules = [
           {
-            name          = "http_to_https"
+            name          = "example_http_to_https"
             type          = "redirect"
+            alb_name      = "example"
             listener_name = "http"
             domain_name   = "exampleapi.example.com"
             zone_id       = "HOSTED_ZONE_ID"
-            redirect      = {}
           },
           {
             name          = "alb_to_exampleapi"
             type          = "forward"
+            alb_name      = "example"
             listener_name = "https"
             domain_name   = "exampleapi.example.com"
             zone_id       = "HOSTED_ZONE_ID"
             forward       = { target_group_name = "exampleapi" }
+          },
+
+          {
+            name          = "another_http_to_https"
+            type          = "redirect"
+            alb_name      = "example"
+            listener_name = "http"
+            domain_name   = "anotherapi.example.com"
+            zone_id       = "HOSTED_ZONE_ID"
+          },
+          {
+            name          = "alb_to_anotherapi"
+            type          = "forward"
+            alb_name      = "example"
+            listener_name = "https"
+            domain_name   = "anotherapi.example.com"
+            zone_id       = "HOSTED_ZONE_ID"
+            forward       = { target_group_name = "anotherapi" }
           },
         ]
       }

@@ -1,16 +1,18 @@
+locals {
+  vpc_id                = try(var.vpc_cidr_block, null) != null ? aws_vpc.vpc[0].id : var.vpc_id
+  has_subnets           = try(var.subnets, null) != null
+  has_service_discovery = try(var.service_discovery, null) != null
+}
+
 resource "aws_vpc" "vpc" {
-  count                = var.vpc_id == "" ? 1 : 0
+  count                = try(var.vpc_cidr_block, null) != null ? 1 : 0
   cidr_block           = var.vpc_cidr_block
   enable_dns_hostnames = true
 }
 
-locals {
-  vpc_id = var.vpc_id == "" ? aws_vpc.vpc[0].id : var.vpc_id
-}
-
 module "subnets" {
   source = "./subnets"
-  count  = var.subnets != null ? 1 : 0
+  count  = local.has_subnets ? 1 : 0
 
   vpc_id            = local.vpc_id
   enable            = var.subnets.enable
@@ -20,11 +22,11 @@ module "subnets" {
 
 module "svc_disc" {
   source     = "./svc_disc"
-  count      = var.service_discovery != null && var.service_discovery.enable ? 1 : 0
+  count      = local.has_subnets && local.has_service_discovery ? 1 : 0
   depends_on = [module.subnets]
 
   vpc_id         = local.vpc_id
-  subnet_ids     = module.subnets[0].subnets.public.ids
+  subnet_ids     = local.has_subnets ? module.subnets[0].subnets.public.ids : null
   name           = var.service_discovery.name
   enable         = var.service_discovery.enable
   arch           = var.service_discovery.arch

@@ -1,3 +1,19 @@
+locals {
+  create_alb = var.arch == "alb" && var.enable
+  albs       = { for _, v in var.albs : v.name => _ if local.create_alb }
+
+  create_apigw = var.arch == "apigw" && var.enable
+  domains      = { for _, v in var.domains : v.name => { acm_cert_arn = v.acm_cert_arn, domain_name = v.domain_name } if local.create_apigw }
+
+  dns_domains = flatten(values({ for _, v in var.domains : v.name => {
+    name                  = v.name
+    root_domain           = v.domain_name
+    root_domain_zone_id   = v.zone_id
+    target_domain         = var.arch == "alb" ? aws_lb.alb[v.alb_name].dns_name : aws_apigatewayv2_domain_name.apigw[v.name].domain_name_configuration[0].target_domain_name
+    target_domain_zone_id = var.arch == "alb" ? aws_lb.alb[v.alb_name].zone_id : aws_apigatewayv2_domain_name.apigw[v.name].domain_name_configuration[0].hosted_zone_id
+  } if local.create_apigw || local.create_alb }))
+}
+
 resource "aws_security_group" "svc_disc" {
   name   = "${var.name}-svc-disc"
   vpc_id = var.vpc_id
@@ -22,10 +38,10 @@ resource "aws_security_group_rule" "svc_disc" {
   security_group_id        = aws_security_group.svc_disc.id
   type                     = var.sg_rules.svc_disc[count.index].type
   protocol                 = var.sg_rules.svc_disc[count.index].protocol
-  cidr_blocks              = var.sg_rules.svc_disc[count.index].type == "ingress" ? var.sg_rules.svc_disc[count.index].cidr_blocks : null
+  cidr_blocks              = var.sg_rules.svc_disc[count.index].type == "ingress" ? var.sg_rules.svc_disc[count.index].cidr_blocks : []
   from_port                = var.sg_rules.svc_disc[count.index].port
   to_port                  = var.sg_rules.svc_disc[count.index].port
-  source_security_group_id = var.enable && var.sg_rules.svc_disc[count.index].type == "egress" ? aws_security_group.container.id : null
+  source_security_group_id = var.sg_rules.svc_disc[count.index].type == "egress" ? aws_security_group.container.id : null
 }
 
 resource "aws_security_group_rule" "container" {
@@ -34,11 +50,22 @@ resource "aws_security_group_rule" "container" {
   security_group_id        = aws_security_group.container.id
   type                     = var.sg_rules.container[count.index].type
   protocol                 = var.sg_rules.container[count.index].protocol
-  cidr_blocks              = var.sg_rules.container[count.index].type == "egress" ? var.sg_rules.container[count.index].cidr_blocks : null
+  cidr_blocks              = var.sg_rules.container[count.index].type == "egress" ? var.sg_rules.container[count.index].cidr_blocks : []
   from_port                = var.sg_rules.container[count.index].port
   to_port                  = var.sg_rules.container[count.index].port
-  source_security_group_id = var.enable && var.sg_rules.container[count.index].type == "ingress" ? aws_security_group.svc_disc.id : null
+  source_security_group_id = var.sg_rules.container[count.index].type == "ingress" ? aws_security_group.svc_disc.id : null
 }
+
+# resource "aws_vpc_security_group_ingress_rule" "self" {
+#   count = length(var.sg_rules.container)
+
+#   security_group_id            = aws_security_group.container.id
+#   referenced_security_group_id = aws_security_group.container.id
+
+#   ip_protocol = var.sg_rules.container[count.index].protocol
+#   from_port   = var.sg_rules.container[count.index].port
+#   to_port     = var.sg_rules.container[count.index].port
+# }
 
 #region ALB
 resource "aws_lb" "alb" {
@@ -140,7 +167,7 @@ resource "aws_lb_listener_rule" "rule" {
 
     content {
       type             = each.value.type
-      target_group_arn = each.value.type == "forward" ? aws_lb_target_group.tg[each.value.target_group_name].arn : null
+      target_group_arn = each.value.type == "forward" && each.value.target_group_name != "" ? aws_lb_target_group.tg[each.value.target_group_name].arn : null
     }
   }
 
@@ -241,20 +268,4 @@ resource "aws_route53_record" "alias" {
     zone_id                = each.value.target_domain_zone_id
     evaluate_target_health = var.arch == "alb"
   }
-}
-
-locals {
-  create_alb = var.arch == "alb" && var.enable
-  albs       = { for _, v in var.albs : v.name => _ if local.create_alb }
-
-  create_apigw = var.arch == "apigw" && var.enable
-  domains      = { for _, v in var.domains : v.name => { acm_cert_arn = v.acm_cert_arn, domain_name = v.domain_name } if local.create_apigw }
-
-  dns_domains = flatten(values({ for _, v in var.domains : v.name => {
-    name                  = v.name
-    root_domain           = v.domain_name
-    root_domain_zone_id   = v.zone_id
-    target_domain         = var.arch == "alb" ? aws_lb.alb[v.alb_name].dns_name : aws_apigatewayv2_domain_name.apigw[v.name].domain_name_configuration[0].target_domain_name
-    target_domain_zone_id = var.arch == "alb" ? aws_lb.alb[v.alb_name].zone_id : aws_apigatewayv2_domain_name.apigw[v.name].domain_name_configuration[0].hosted_zone_id
-  } if local.create_apigw || local.create_alb }))
 }

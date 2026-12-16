@@ -5,10 +5,10 @@ output "vpc_id" {
 
 output "subnets" {
   description = "Public and private AWS Subnets"
-  value       = length(module.subnets) > 0 ? module.subnets[0].subnets : null
+  value       = local.has_subnets ? module.subnets[0].subnets : null
 }
 
 output "svc_disc" {
   description = "Public and private AWS Subnets"
-  value       = length(module.svc_disc) > 0 ? module.svc_disc[0].svc_disc : null
+  value       = local.has_service_discovery ? module.svc_disc[0].svc_disc : null
 }

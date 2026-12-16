@@ -1,42 +1,40 @@
-variable "vpc_id" {
-  default     = ""
-  description = "The VPC where the network will be provisioned. Leave empty if you want a VPC created"
-  nullable    = false
+variable "vpc_cidr_block" {
+  description = "If you want a VPC created, this is the CIDR block to set for the VPC"
+  default     = null
   type        = string
 }
 
-variable "vpc_cidr_block" {
-  default     = ""
-  description = "If you want a VPC created, this is the CIDR block to set for the VPC"
-  nullable    = false
+variable "vpc_id" {
+  description = "The VPC where the network will be provisioned. Leave empty if you want a VPC created"
+  default     = null
   type        = string
 }
 
 variable "subnets" {
-  default     = null
   description = "Arguments for the subnets module"
-  nullable    = true
+  default     = null
 
   type = object({
     enable            = optional(bool, false)
-    availability_zone = list(string)
+    availability_zone = optional(list(string), [])
 
-    items = list(object({
+    items = optional(list(object({
       is_private  = optional(bool, false)
       cidr_blocks = list(string)
-    }))
+    })), [])
   })
 }
 
 variable "service_discovery" {
-  default     = null
   description = "Arguments for the service discovery module"
-  nullable    = true
+  default     = null
 
   type = object({
     name   = string
     enable = optional(bool, false)
     arch   = optional(string, "")
+
+    albs = optional(list(object({ name = string })), [])
 
     domains = optional(list(object({
       name         = optional(string)
@@ -46,28 +44,27 @@ variable "service_discovery" {
       acm_cert_arn = optional(string)
     })), [])
 
-    sg_rules = optional(object({
-      svc_disc = list(object({
-        type        = string
-        protocol    = string
-        cidr_blocks = list(string)
-        port        = number
-      }))
+    sg_rules = optional(
+      object({
+        svc_disc = list(object({
+          type        = string
+          protocol    = string
+          cidr_blocks = list(string)
+          port        = number
+        }))
 
-      container = list(object({
-        type        = string
-        protocol    = string
-        cidr_blocks = list(string)
-        port        = number
-      }))
-      }), {
-      svc_disc  = []
-      container = []
-    })
-
-    albs = optional(list(object({
-      name = string
-    })), [])
+        container = list(object({
+          type        = string
+          protocol    = string
+          cidr_blocks = list(string)
+          port        = number
+        }))
+      }),
+      {
+        svc_disc  = []
+        container = []
+      }
+    )
 
     target_groups = optional(list(object({
       name              = string
@@ -79,14 +76,14 @@ variable "service_discovery" {
     listeners = optional(list(object({
       name         = string
       alb_name     = string
-      protocol     = optional(string, "HTTP")
-      port         = optional(number, "80")
-      acm_cert_arn = optional(string, "")
+      protocol     = optional(string)
+      port         = optional(number)
+      acm_cert_arn = optional(string)
 
       redirect = optional(object({
-        port        = optional(number, 443)
-        protocol    = optional(string, "HTTPS")
-        status_code = optional(string, "HTTP_301")
+        port        = optional(number)
+        protocol    = optional(string)
+        status_code = optional(string)
       }))
     })), [])
 
@@ -98,14 +95,12 @@ variable "service_discovery" {
       domain_name   = string
       zone_id       = string
 
-      forward = optional(object({
-        target_group_name = string
-      }))
+      forward = optional(object({ target_group_name = string }))
 
       redirect = optional(object({
-        port        = optional(number, 443)
-        protocol    = optional(string, "HTTPS")
-        status_code = optional(string, "HTTP_301")
+        port        = optional(number)
+        protocol    = optional(string)
+        status_code = optional(string)
       }))
     })), [])
   })
