@@ -45,6 +45,9 @@ locals {
               "ecr:GetAuthorizationToken",
               "ecr:GetDownloadUrlForLayer",
 
+              "logs:CreateLogStream",
+              "logs:PutLogEvents",
+
               "s3:GetObject",
               "s3:GetBucketLocation",
             ]
